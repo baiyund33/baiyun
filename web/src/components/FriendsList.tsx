@@ -11,9 +11,10 @@ function formatCreatedAt(timestamp: number) {
   return `添加于 ${date.toLocaleDateString('zh-CN')}`;
 }
 
-export function FriendsList({ userId, refreshVersion, search = '', onSelect, selectedId }: {
+export function FriendsList({ userId, refreshVersion, search = '', onSelect, selectedId, onLoaded }: {
   userId: number; refreshVersion: number; search?: string;
   onSelect?: (friend: FriendInfo) => void; selectedId?: number;
+  onLoaded?: (friends: FriendInfo[]) => void;
 }) {
   const [friends, setFriends] = useState<FriendInfo[]>([]);
   const [total, setTotal] = useState<number | null>(null);
@@ -25,6 +26,10 @@ export function FriendsList({ userId, refreshVersion, search = '', onSelect, sel
   const busy = useRef(false);
   const more = useRef(true);
   const activeRequest = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    if (friends.length > 0) onLoaded?.(friends);
+  }, [friends, onLoaded]);
 
   const loadMore = useCallback(async () => {
     // 同一时间只加载一页，失败后保持页码供重试。

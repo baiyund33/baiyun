@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { deleteFriendApi } from '../api/social';
 import { FriendInfo } from '../types/social';
 
-export function FriendDetails({ friend, onDeleted }: {
-  friend: FriendInfo; onDeleted: (friend: FriendInfo) => void;
+export function FriendDetails({ friend, onDeleted, onChat }: {
+  friend: FriendInfo; onDeleted: (friend: FriendInfo) => void; onChat: () => void;
 }) {
   const [confirming, setConfirming] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -48,7 +48,7 @@ export function FriendDetails({ friend, onDeleted }: {
     <p>用户 ID · {friend.friendUserId}</p>
     <div className="desktop-detail-divider" />
     <p>{friend.createdAt > 0 ? `成为好友于 ${new Date(friend.createdAt * 1000).toLocaleDateString('zh-CN')}` : '添加时间暂未提供'}</p>
-    <span className="desktop-coming">聊天功能正在准备中</span>
+    <button type="button" className="chat-start" onClick={onChat}>发送消息</button>
     <div className="friend-delete-area">
       {!confirming && <button ref={deleteButton} type="button" className="danger-btn"
         onClick={() => setConfirming(true)}>删除好友</button>}

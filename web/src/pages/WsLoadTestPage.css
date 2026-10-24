@@ -1,0 +1,42 @@
+.ws-engine { display:flex; align-items:center; justify-content:space-between; gap:20px; padding:20px 24px; margin-bottom:22px; background:#fff9ef; border:1px solid #f0e2ca; border-radius:13px; color:#a58a60; }
+.ws-engine strong { font-size:13px; font-weight:550; }
+.ws-disconnects p { font-size:12px; color:#8395a8; line-height:1.8; }
+.ws-loadtest-page .ws-disconnects { padding:24px; margin-top:20px; min-width:0; }
+.ws-diagnostic-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; }
+.ws-diagnostic-eyebrow { display:block; margin-bottom:7px; color:#92a6ba; font-size:9px; letter-spacing:1.8px; }
+.ws-diagnostic-heading h2 { margin:0; color:#36516b; font-size:15px; font-weight:600; line-height:1.5; }
+.ws-diagnostic-badge { flex-shrink:0; padding:6px 11px; border-radius:20px; color:#7490a8; background:#f1f6fb; font-size:11px; font-variant-numeric:tabular-nums; }
+.ws-diagnostic-badge.has-errors { color:#b77663; background:#fff2ed; }
+.ws-disconnects .ws-diagnostic-description { margin:12px 0 18px; }
+.ws-diagnostic-empty { display:flex; align-items:center; gap:14px; padding:20px; background:#f7fafd; border:1px dashed #dce7f1; border-radius:11px; }
+.ws-diagnostic-empty-icon { display:grid; place-items:center; flex-shrink:0; width:38px; height:38px; background:#eaf4fc; color:#5e9ecb; border-radius:12px; font-size:24px; }
+.ws-diagnostic-empty strong { color:#68839d; font-size:12px; font-weight:500; }
+.ws-disconnects .ws-diagnostic-empty p { margin:5px 0 0; font-size:11px; }
+.ws-diagnostic-notes { margin-top:17px; padding-top:14px; border-top:1px solid #edf2f7; }
+.ws-diagnostic-notes summary { width:fit-content; color:#8297ac; font-size:11px; cursor:pointer; }
+.ws-disconnects .ws-diagnostic-notes p { margin:10px 0 0; font-size:11px; }
+.ws-disconnect-table { margin-top:16px; border:1px solid #e7edf4; border-radius:10px; }
+.ws-disconnect-table thead { position:sticky; top:0; background:#f5f9fd; }
+.ws-disconnect-table td { line-height:1.8; color:#72889e; overflow-wrap:anywhere; }
+.ws-disconnect-table code { color:#527da3; }
+@media(max-width:730px) {
+  .ws-loadtest-page .ws-disconnects { padding:18px; margin-top:16px; }
+  .ws-diagnostic-heading { align-items:flex-start; flex-wrap:wrap; gap:10px; }
+  .ws-diagnostic-empty { padding:16px; }
+  .ws-disconnect-table table { min-width:620px; }
+}
+.ws-disconnect-table { overflow:auto; max-height:360px; }
+.ws-disconnect-table table { width:100%; border-collapse:collapse; font-size:12px; text-align:left; }
+.ws-disconnect-table th, .ws-disconnect-table td { padding:12px; border-bottom:1px solid #e7edf4; vertical-align:top; }
+.ws-disconnect-table th:first-child, .ws-disconnect-table td:first-child { white-space:nowrap; }
+.ws-disconnects textarea { box-sizing:border-box; width:100%; padding:12px; border:1px solid #e0e9f1; border-radius:8px; color:#435b70; font:inherit; resize:vertical; }
+.ws-engine p { font-size:11px; line-height:1.8; margin:7px 0; }
+.ws-engine code { font-size:12px; display:block; padding:8px 10px; border-radius:6px; background:#ffffffaa; overflow-wrap:anywhere; }
+.ws-engine.is-connected { background:#f0f8f5; border-color:#d9ece2; color:#779d89; }
+.ws-loadtest-page .ws-secret-label { margin-top:22px; }
+.ws-target-fields { padding:12px; margin-top:12px; border:1px solid #e7edf4; border-radius:10px; background:#fafcfe; }
+.ws-target-fields label { display:block; font-size:11px; margin-bottom:10px; }
+.ws-target-fields input { margin-top:6px; }
+.loadtest-config .ws-confirm { display:flex; gap:9px; align-items:flex-start; color:#9b8971; font-size:11px; line-height:1.8; margin:0 0 20px; }
+.ws-confirm input { width:15px; flex-shrink:0; margin-top:4px; accent-color:#2e9de6; }
+@media(max-width:730px) { .ws-engine { padding:16px; flex-wrap:wrap; } }
