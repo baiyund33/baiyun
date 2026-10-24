@@ -95,7 +95,7 @@ goctl rpc protoc apps/user/rpc/user.proto --go_out=apps/user/rpc --go-grpc_out=a
 
 
 示例增加用户
-![[createuserlogic.go]]
+![[createuserlogic.go.md]]
 ```go
 func (l *CreateUserLogic) CreateUser(in *user.CreateUserRequest) (*user.CreateUserResponse, error) {  
     result, err := l.svcCtx.UserModel.Insert(l.ctx, &models.User{  

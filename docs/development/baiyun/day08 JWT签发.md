@@ -17,7 +17,7 @@ type Config struct {
 
 ```
 Auth:
-  AccessSecret: "替换为至少32字节的随机密钥"
+  AccessSecret: "CHANGE_ME_SHARED_JWT_SECRET"
   AccessExpire: 7200
 ```
 

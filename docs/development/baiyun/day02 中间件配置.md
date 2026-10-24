@@ -12,7 +12,7 @@ Redisx redis.RedisConf
 
 ```yml
 Mysql:
-  DataSource: "用户名:密码@tcp(127.0.0.1:3306)/baiyun?charset=utf8mb4&parseTime=true&loc=Local"
+  DataSource: "MYSQL_USER:MYSQL_PASSWORD@tcp(MYSQL_HOST:3306)/BAIYUN_DATABASE?charset=utf8mb4&parseTime=true&loc=Local"
 
 Redisx:
   Host: 127.0.0.1:6379

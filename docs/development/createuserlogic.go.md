@@ -1,3 +1,8 @@
+# 创建用户逻辑教学示例
+
+以下是历史学习示例，实际实现以 `apps/user/rpc/internal/logic/createuserlogic.go` 为准。
+
+```go
 package logic
 
 import (
@@ -37,3 +42,4 @@ func (l *CreateUserLogic) CreateUser(in *user.CreateUserRequest) (*user.CreateUs
 		Id: id,
 	}, nil
 }
+```
