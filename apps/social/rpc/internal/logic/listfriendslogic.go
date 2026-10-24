@@ -2,7 +2,9 @@ package logic
 
 import (
 	"baiyun/apps/user/rpc/userclient"
+	"baiyun/pkg/readcache"
 	"context"
+	"fmt"
 
 	"baiyun/apps/social/rpc/internal/svc"
 	"baiyun/apps/social/rpc/social"
@@ -45,13 +47,22 @@ func (l *ListFriendsLogic) ListFriends(in *social.ListFriendsRequest) (*social.L
 	if page < 1 || pageSize < 1 || pageSize > 100 {
 		return nil, status.Error(codes.InvalidArgument, "页码必须大于0，每页数量为1到100")
 	}
+	// 姓名版本也参与缓存键，用户改昵称后不会继续命中旧列表。
+	return readcache.Load(l.svcCtx.ReadCache, l.ctx, []string{readcache.Friends(userId), readcache.Profiles},
+		fmt.Sprintf("friends:%d:page:%d:size:%d", userId, page, pageSize),
+		func(ctx context.Context) (*social.ListFriendsResponse, error) {
+			return l.loadFriends(ctx, userId, page, pageSize)
+		})
+}
+
+func (l *ListFriendsLogic) loadFriends(ctx context.Context, userId, page, pageSize int64) (*social.ListFriendsResponse, error) {
 	model := l.svcCtx.FriendModel
-	total, err := model.CountByUserID(l.ctx, userId)
+	total, err := model.CountByUserID(ctx, userId)
 	if err != nil {
 		return nil, status.Error(codes.Internal, "获取好友数量失败")
 	}
 	offset := (page - 1) * pageSize
-	records, err := model.FindByUserID(l.ctx, userId, pageSize, offset)
+	records, err := model.FindByUserID(ctx, userId, pageSize, offset)
 	if err != nil {
 		return nil, status.Error(codes.Internal, "查询好友列表失败")
 	}
@@ -59,7 +70,7 @@ func (l *ListFriendsLogic) ListFriends(in *social.ListFriendsRequest) (*social.L
 	for _, record := range records {
 		userIds = append(userIds, record.FriendUserId)
 	}
-	nameMap, err := l.getFriendNames(userIds)
+	nameMap, err := l.getFriendNames(ctx, userIds)
 	if err != nil {
 		return nil, err
 	}
@@ -83,12 +94,12 @@ func (l *ListFriendsLogic) ListFriends(in *social.ListFriendsRequest) (*social.L
 }
 
 // 通过RPC获取好友的昵称信息,不使用单条查，因为单条查只能在循环中调用，效率低下
-func (l *ListFriendsLogic) getFriendNames(friendUserIds []int64) (map[int64]string, error) {
+func (l *ListFriendsLogic) getFriendNames(ctx context.Context, friendUserIds []int64) (map[int64]string, error) {
 	nameMap := make(map[int64]string, len(friendUserIds))
 	if len(friendUserIds) == 0 {
 		return nameMap, nil
 	}
-	users, err := l.svcCtx.UserRpc.GetUsers(l.ctx, &userclient.GetUsersRequest{Ids: friendUserIds})
+	users, err := l.svcCtx.UserRpc.GetUsers(ctx, &userclient.GetUsersRequest{Ids: friendUserIds})
 	if err != nil {
 		// 错误会沿着 辅助方法 → 好友 RPC → API → 前端 传递，不需要每一层重新包装。
 		return nil, err

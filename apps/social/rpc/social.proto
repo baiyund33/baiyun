@@ -81,11 +81,81 @@ message DeleteFriendResponse {
   int64 friend_user_id = 1; // 已删除的好友用户ID。
 }
 
+// 检查两个用户是否允许聊天。
+message CheckChatPermissionRequest {
+  int64 from_user_id = 1; // 发送人，由WS从已验证的身份取得。
+  int64 to_user_id = 2;   // 接收人。
+}
+
+message CheckChatPermissionResponse {
+  bool allowed = 1; // true允许，false不允许。
+}
+
+// 群ID和用户ID独立；所有操作者由API的JWT或WS身份取得。
+message GroupInfo {
+  int64 id = 1;
+  string name = 2;
+  int64 owner_user_id = 3;
+  int64 created_at = 4;
+}
+message GroupMemberInfo {
+  int64 user_id = 1;
+  string name = 2;
+  int32 role = 3; // 0普通成员，1群主。
+  int64 joined_at = 4;
+}
+message CreateGroupRequest {
+  int64 user_id = 1;
+  string name = 2;
+  repeated int64 member_ids = 3; // 初始受邀好友，不包含创建者本人。
+}
+message CreateGroupResponse {
+  GroupInfo group = 1;
+}
+message ListGroupsRequest {
+  int64 user_id = 1;
+  int64 before_id = 2; // 首次为0，后续使用上一页末项群ID。
+  int32 limit = 3;
+}
+message ListGroupsResponse {
+  repeated GroupInfo list = 1;
+  int64 next_cursor = 2;
+  bool has_more = 3;
+}
+message GroupActorRequest {
+  int64 user_id = 1;
+  int64 group_id = 2;
+}
+message ListGroupMembersResponse {
+  GroupInfo group = 1;
+  repeated GroupMemberInfo list = 2;
+}
+message InviteGroupMembersRequest {
+  int64 user_id = 1;
+  int64 group_id = 2;
+  repeated int64 member_ids = 3;
+}
+message GroupActionResponse {
+  int64 group_id = 1;
+}
+// 给IM内部使用：不查询昵称，只返回经过成员身份校验的当前接收者。
+message GetGroupRecipientsResponse {
+  repeated int64 user_ids = 1;
+}
+
 service social {
+  rpc CreateGroup(CreateGroupRequest) returns (CreateGroupResponse);
+  rpc ListGroups(ListGroupsRequest) returns (ListGroupsResponse);
+  rpc ListGroupMembers(GroupActorRequest) returns (ListGroupMembersResponse);
+  rpc InviteGroupMembers(InviteGroupMembersRequest) returns (GroupActionResponse);
+  rpc LeaveGroup(GroupActorRequest) returns (GroupActionResponse);
+  rpc DissolveGroup(GroupActorRequest) returns (GroupActionResponse);
+  rpc GetGroupRecipients(GroupActorRequest) returns (GetGroupRecipientsResponse);
   // 发送好友申请。
   rpc ApplyFriend(ApplyFriendRequest) returns (ApplyFriendResponse);
   rpc ListFriendApplications(ListFriendApplicationsRequest) returns (ListFriendApplicationsResponse);
   rpc HandleFriendApplication(HandleFriendApplicationRequest) returns (HandleFriendApplicationResponse);
   rpc ListFriends(ListFriendsRequest) returns (ListFriendsResponse);
   rpc DeleteFriend(DeleteFriendRequest) returns (DeleteFriendResponse);
+  rpc CheckChatPermission(CheckChatPermissionRequest) returns (CheckChatPermissionResponse);
 }

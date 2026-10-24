@@ -2,6 +2,7 @@ package logic
 
 import (
 	"baiyun/apps/user/rpc/models"
+	"baiyun/pkg/readcache"
 	"context"
 	"errors"
 	"strings"
@@ -52,6 +53,9 @@ func (l *UpdateUserLogic) UpdateUser(in *user.UpdateUserRequest) (*user.UpdateUs
 			return nil, status.Error(codes.AlreadyExists, "手机号已被使用")
 		}
 		return nil, status.Error(codes.Internal, "修改用户失败")
+	}
+	if name != "" && name != u.Name {
+		l.svcCtx.ReadCache.Invalidate(l.ctx, readcache.Profiles)
 	}
 	return &user.UpdateUserResponse{Id: u.Id}, nil
 }

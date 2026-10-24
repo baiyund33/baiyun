@@ -1,7 +1,9 @@
 package logic
 
 import (
+	"baiyun/apps/social/rpc/internal/permissioncache"
 	"baiyun/apps/social/rpc/models"
+	"baiyun/pkg/readcache"
 	"context"
 	"errors"
 
@@ -54,6 +56,13 @@ func (l *HandleFriendApplicationLogic) HandleFriendApplication(in *social.Handle
 		return nil, status.Error(codes.FailedPrecondition, "申请已处理")
 	}
 
+	var change *permissioncache.Change
+	if targetStatus == 1 {
+		change, err = l.svcCtx.PermissionCache.BeginChange(l.ctx, record.FromUserId, record.ToUserId)
+		if err != nil {
+			return nil, status.Error(codes.Unavailable, "暂时无法安全更新好友关系，请稍后重试")
+		}
+	}
 	err = l.svcCtx.MysqlConn.TransactCtx(
 		l.ctx,
 		func(ctx context.Context, session sqlx.Session) error {
@@ -79,11 +88,18 @@ func (l *HandleFriendApplicationLogic) HandleFriendApplication(in *social.Handle
 	)
 
 	if err != nil {
+		// 包含提交结果未知的可能，保守保留权限围栏；不改变原业务错误。
+		change.Uncertain()
 		// 如果 err 已经是 gRPC 状态错误，就直接返回，保留原来的错误码和提示。
 		if _, ok := status.FromError(err); ok {
 			return nil, err
 		}
 		return nil, status.Error(codes.Internal, "处理好友申请失败")
+	}
+	// 只在事务提交后失效双方列表；拒绝不会改变好友关系。
+	if targetStatus == 1 {
+		_ = change.Complete(l.ctx)
+		l.svcCtx.ReadCache.Invalidate(l.ctx, readcache.Friends(record.FromUserId), readcache.Friends(record.ToUserId))
 	}
 	return &social.HandleFriendApplicationResponse{
 		Id:     id,

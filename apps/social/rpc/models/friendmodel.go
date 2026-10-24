@@ -2,7 +2,9 @@ package models
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/zeromicro/go-zero/core/stores/sqlx"
 )
@@ -26,12 +28,37 @@ type (
 
 		// 单向删除好友，返回是否实际删除了一条记录。
 		DeleteByUserID(ctx context.Context, userID, friendUserID int64) (bool, error)
+		AreMutualFriends(ctx context.Context, userID int64, friendIDs []int64) (bool, error)
 	}
 
 	customFriendModel struct {
 		*defaultFriendModel
 	}
 )
+
+// 一次检查整批双向关系，避免邀请20人时往返数据库40次。
+func (m *customFriendModel) AreMutualFriends(ctx context.Context, userID int64, ids []int64) (bool, error) {
+	if userID <= 0 || len(ids) > 100 {
+		return false, errors.New("好友批次参数无效")
+	}
+	if len(ids) == 0 {
+		return true, nil
+	}
+	placeholders := make([]string, len(ids))
+	args := make([]any, 0, len(ids)+1)
+	args = append(args, userID)
+	for i, id := range ids {
+		if id <= 0 || id == userID {
+			return false, errors.New("好友ID无效")
+		}
+		placeholders[i] = "?"
+		args = append(args, id)
+	}
+	query := "select count(*) from friend f join friend r on r.user_id=f.friend_user_id and r.friend_user_id=f.user_id where f.user_id=? and f.friend_user_id in (" + strings.Join(placeholders, ",") + ")"
+	var count int64
+	err := m.conn.QueryRowCtx(ctx, &count, query, args...)
+	return count == int64(len(ids)), err
+}
 
 // NewFriendModel returns a model for the database table.
 func NewFriendModel(conn sqlx.SqlConn) FriendModel {

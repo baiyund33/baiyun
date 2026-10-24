@@ -2,6 +2,7 @@ package logic
 
 import (
 	"baiyun/apps/user/rpc/models"
+	"baiyun/pkg/readcache"
 	"context"
 	"errors"
 
@@ -39,5 +40,6 @@ func (l *DeleteUserLogic) DeleteUser(in *user.DeleteUserRequest) (*user.DeleteUs
 	if err != nil {
 		return nil, err
 	}
+	l.svcCtx.ReadCache.Invalidate(l.ctx, readcache.Profiles)
 	return &user.DeleteUserResponse{Id: in.GetId()}, nil
 }

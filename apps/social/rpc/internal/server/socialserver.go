@@ -23,6 +23,41 @@ func NewSocialServer(svcCtx *svc.ServiceContext) *SocialServer {
 	}
 }
 
+func (s *SocialServer) CreateGroup(ctx context.Context, in *social.CreateGroupRequest) (*social.CreateGroupResponse, error) {
+	l := logic.NewCreateGroupLogic(ctx, s.svcCtx)
+	return l.CreateGroup(in)
+}
+
+func (s *SocialServer) ListGroups(ctx context.Context, in *social.ListGroupsRequest) (*social.ListGroupsResponse, error) {
+	l := logic.NewListGroupsLogic(ctx, s.svcCtx)
+	return l.ListGroups(in)
+}
+
+func (s *SocialServer) ListGroupMembers(ctx context.Context, in *social.GroupActorRequest) (*social.ListGroupMembersResponse, error) {
+	l := logic.NewListGroupMembersLogic(ctx, s.svcCtx)
+	return l.ListGroupMembers(in)
+}
+
+func (s *SocialServer) InviteGroupMembers(ctx context.Context, in *social.InviteGroupMembersRequest) (*social.GroupActionResponse, error) {
+	l := logic.NewInviteGroupMembersLogic(ctx, s.svcCtx)
+	return l.InviteGroupMembers(in)
+}
+
+func (s *SocialServer) LeaveGroup(ctx context.Context, in *social.GroupActorRequest) (*social.GroupActionResponse, error) {
+	l := logic.NewLeaveGroupLogic(ctx, s.svcCtx)
+	return l.LeaveGroup(in)
+}
+
+func (s *SocialServer) DissolveGroup(ctx context.Context, in *social.GroupActorRequest) (*social.GroupActionResponse, error) {
+	l := logic.NewDissolveGroupLogic(ctx, s.svcCtx)
+	return l.DissolveGroup(in)
+}
+
+func (s *SocialServer) GetGroupRecipients(ctx context.Context, in *social.GroupActorRequest) (*social.GetGroupRecipientsResponse, error) {
+	l := logic.NewGetGroupRecipientsLogic(ctx, s.svcCtx)
+	return l.GetGroupRecipients(in)
+}
+
 // 发送好友申请。
 func (s *SocialServer) ApplyFriend(ctx context.Context, in *social.ApplyFriendRequest) (*social.ApplyFriendResponse, error) {
 	l := logic.NewApplyFriendLogic(ctx, s.svcCtx)
@@ -47,4 +82,9 @@ func (s *SocialServer) ListFriends(ctx context.Context, in *social.ListFriendsRe
 func (s *SocialServer) DeleteFriend(ctx context.Context, in *social.DeleteFriendRequest) (*social.DeleteFriendResponse, error) {
 	l := logic.NewDeleteFriendLogic(ctx, s.svcCtx)
 	return l.DeleteFriend(in)
+}
+
+func (s *SocialServer) CheckChatPermission(ctx context.Context, in *social.CheckChatPermissionRequest) (*social.CheckChatPermissionResponse, error) {
+	l := logic.NewCheckChatPermissionLogic(ctx, s.svcCtx)
+	return l.CheckChatPermission(in)
 }

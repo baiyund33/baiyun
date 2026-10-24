@@ -10,8 +10,17 @@ Etcd:
 Mysql:
   DataSource: "DB_USER:DB_PASSWORD@tcp(MYSQL_HOST:3306)/DB_NAME?charset=utf8mb4&parseTime=true&loc=Asia%2FShanghai"
 
-# Redis 配置
+# 旧Redisx配置保留兼容；新读缓存使用ReadCache及BAIYUN_*环境变量。
 Redisx:
   Host: "REDIS_HOST:6379"
   Type: node
   Pass: "REDIS_PASSWORD"
+
+# Must be enabled together with social-rpc so nickname/deletion invalidation works.
+ReadCache:
+  Enabled: false
+  Host: redis:6379
+  Prefix: baiyun:read:v1
+  TTLSeconds: 60
+  TimeoutMs: 100
+  FillTimeoutMs: 2000

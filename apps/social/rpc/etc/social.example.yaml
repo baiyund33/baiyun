@@ -7,6 +7,7 @@ Etcd:
 
 # MySQL 配置
 Mysql:
+  MaxOpenConns: 64 # 单项对照时在服务器改为128，先确认MySQL总连接预算
   DataSource: "DB_USER:DB_PASSWORD@tcp(MYSQL_HOST:3306)/DB_NAME?charset=utf8mb4&parseTime=true&loc=Asia%2FShanghai"
 
 UserRpc:
@@ -14,3 +15,28 @@ UserRpc:
     Hosts:
       - ETCD_HOST:2379
     Key: user.rpc
+
+# Set BAIYUN_READ_CACHE_ENABLED=true in server .env after Redis joins baiyun_shared.
+
+# 权限缓存独立开关，不受BAIYUN_READ_CACHE_ENABLED控制；默认关闭。
+# 开启后好友变更要求先建立Redis围栏，故障时读权限仍回查MySQL。
+PermissionCache:
+  Enabled: false
+  Host: redis:6379
+  Prefix: baiyun:permission:v1
+  TTLSeconds: 30
+  TimeoutMs: 50
+  FillTimeoutMs: 2000
+  DialTimeoutMs: 500              # 初次连接/认证/策略检查预算，热读仍用TimeoutMs
+  PoolSize: 64                    # Redis连接总量硬上限，不是MySQL连接池
+  MinIdleConns: 8                 # 预备空闲连接，减少发压时冷建连
+  FailureThreshold: 8             # 一秒内依赖错误达到阈值才进退避
+  RecoveryBackoffMs: 500          # 结束后仅一个请求探测，成功再恢复
+
+ReadCache:
+  Enabled: false
+  Host: redis:6379
+  Prefix: baiyun:read:v1
+  TTLSeconds: 60
+  TimeoutMs: 100
+  FillTimeoutMs: 2000

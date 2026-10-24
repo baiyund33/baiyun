@@ -39,6 +39,36 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				Path:    "/api/social/friends/:friendUserId",
 				Handler: deleteFriendHandler(serverCtx),
 			},
+			{
+				Method:  http.MethodPost,
+				Path:    "/api/social/groups",
+				Handler: createGroupHandler(serverCtx),
+			},
+			{
+				Method:  http.MethodGet,
+				Path:    "/api/social/groups",
+				Handler: listGroupsHandler(serverCtx),
+			},
+			{
+				Method:  http.MethodDelete,
+				Path:    "/api/social/groups/:groupId",
+				Handler: dissolveGroupHandler(serverCtx),
+			},
+			{
+				Method:  http.MethodGet,
+				Path:    "/api/social/groups/:groupId/members",
+				Handler: listGroupMembersHandler(serverCtx),
+			},
+			{
+				Method:  http.MethodPost,
+				Path:    "/api/social/groups/:groupId/members",
+				Handler: inviteGroupMembersHandler(serverCtx),
+			},
+			{
+				Method:  http.MethodDelete,
+				Path:    "/api/social/groups/:groupId/membership",
+				Handler: leaveGroupHandler(serverCtx),
+			},
 		},
 		rest.WithJwt(serverCtx.Config.Auth.AccessSecret),
 	)

@@ -16,24 +16,45 @@ import (
 type (
 	ApplyFriendRequest              = social.ApplyFriendRequest
 	ApplyFriendResponse             = social.ApplyFriendResponse
+	CheckChatPermissionRequest      = social.CheckChatPermissionRequest
+	CheckChatPermissionResponse     = social.CheckChatPermissionResponse
+	CreateGroupRequest              = social.CreateGroupRequest
+	CreateGroupResponse             = social.CreateGroupResponse
 	DeleteFriendRequest             = social.DeleteFriendRequest
 	DeleteFriendResponse            = social.DeleteFriendResponse
 	FriendApplication               = social.FriendApplication
 	FriendInfo                      = social.FriendInfo
+	GetGroupRecipientsResponse      = social.GetGroupRecipientsResponse
+	GroupActionResponse             = social.GroupActionResponse
+	GroupActorRequest               = social.GroupActorRequest
+	GroupInfo                       = social.GroupInfo
+	GroupMemberInfo                 = social.GroupMemberInfo
 	HandleFriendApplicationRequest  = social.HandleFriendApplicationRequest
 	HandleFriendApplicationResponse = social.HandleFriendApplicationResponse
+	InviteGroupMembersRequest       = social.InviteGroupMembersRequest
 	ListFriendApplicationsRequest   = social.ListFriendApplicationsRequest
 	ListFriendApplicationsResponse  = social.ListFriendApplicationsResponse
 	ListFriendsRequest              = social.ListFriendsRequest
 	ListFriendsResponse             = social.ListFriendsResponse
+	ListGroupMembersResponse        = social.ListGroupMembersResponse
+	ListGroupsRequest               = social.ListGroupsRequest
+	ListGroupsResponse              = social.ListGroupsResponse
 
 	Social interface {
+		CreateGroup(ctx context.Context, in *CreateGroupRequest, opts ...grpc.CallOption) (*CreateGroupResponse, error)
+		ListGroups(ctx context.Context, in *ListGroupsRequest, opts ...grpc.CallOption) (*ListGroupsResponse, error)
+		ListGroupMembers(ctx context.Context, in *GroupActorRequest, opts ...grpc.CallOption) (*ListGroupMembersResponse, error)
+		InviteGroupMembers(ctx context.Context, in *InviteGroupMembersRequest, opts ...grpc.CallOption) (*GroupActionResponse, error)
+		LeaveGroup(ctx context.Context, in *GroupActorRequest, opts ...grpc.CallOption) (*GroupActionResponse, error)
+		DissolveGroup(ctx context.Context, in *GroupActorRequest, opts ...grpc.CallOption) (*GroupActionResponse, error)
+		GetGroupRecipients(ctx context.Context, in *GroupActorRequest, opts ...grpc.CallOption) (*GetGroupRecipientsResponse, error)
 		// 发送好友申请。
 		ApplyFriend(ctx context.Context, in *ApplyFriendRequest, opts ...grpc.CallOption) (*ApplyFriendResponse, error)
 		ListFriendApplications(ctx context.Context, in *ListFriendApplicationsRequest, opts ...grpc.CallOption) (*ListFriendApplicationsResponse, error)
 		HandleFriendApplication(ctx context.Context, in *HandleFriendApplicationRequest, opts ...grpc.CallOption) (*HandleFriendApplicationResponse, error)
 		ListFriends(ctx context.Context, in *ListFriendsRequest, opts ...grpc.CallOption) (*ListFriendsResponse, error)
 		DeleteFriend(ctx context.Context, in *DeleteFriendRequest, opts ...grpc.CallOption) (*DeleteFriendResponse, error)
+		CheckChatPermission(ctx context.Context, in *CheckChatPermissionRequest, opts ...grpc.CallOption) (*CheckChatPermissionResponse, error)
 	}
 
 	defaultSocial struct {
@@ -45,6 +66,41 @@ func NewSocial(cli zrpc.Client) Social {
 	return &defaultSocial{
 		cli: cli,
 	}
+}
+
+func (m *defaultSocial) CreateGroup(ctx context.Context, in *CreateGroupRequest, opts ...grpc.CallOption) (*CreateGroupResponse, error) {
+	client := social.NewSocialClient(m.cli.Conn())
+	return client.CreateGroup(ctx, in, opts...)
+}
+
+func (m *defaultSocial) ListGroups(ctx context.Context, in *ListGroupsRequest, opts ...grpc.CallOption) (*ListGroupsResponse, error) {
+	client := social.NewSocialClient(m.cli.Conn())
+	return client.ListGroups(ctx, in, opts...)
+}
+
+func (m *defaultSocial) ListGroupMembers(ctx context.Context, in *GroupActorRequest, opts ...grpc.CallOption) (*ListGroupMembersResponse, error) {
+	client := social.NewSocialClient(m.cli.Conn())
+	return client.ListGroupMembers(ctx, in, opts...)
+}
+
+func (m *defaultSocial) InviteGroupMembers(ctx context.Context, in *InviteGroupMembersRequest, opts ...grpc.CallOption) (*GroupActionResponse, error) {
+	client := social.NewSocialClient(m.cli.Conn())
+	return client.InviteGroupMembers(ctx, in, opts...)
+}
+
+func (m *defaultSocial) LeaveGroup(ctx context.Context, in *GroupActorRequest, opts ...grpc.CallOption) (*GroupActionResponse, error) {
+	client := social.NewSocialClient(m.cli.Conn())
+	return client.LeaveGroup(ctx, in, opts...)
+}
+
+func (m *defaultSocial) DissolveGroup(ctx context.Context, in *GroupActorRequest, opts ...grpc.CallOption) (*GroupActionResponse, error) {
+	client := social.NewSocialClient(m.cli.Conn())
+	return client.DissolveGroup(ctx, in, opts...)
+}
+
+func (m *defaultSocial) GetGroupRecipients(ctx context.Context, in *GroupActorRequest, opts ...grpc.CallOption) (*GetGroupRecipientsResponse, error) {
+	client := social.NewSocialClient(m.cli.Conn())
+	return client.GetGroupRecipients(ctx, in, opts...)
 }
 
 // 发送好友申请。
@@ -71,4 +127,9 @@ func (m *defaultSocial) ListFriends(ctx context.Context, in *ListFriendsRequest,
 func (m *defaultSocial) DeleteFriend(ctx context.Context, in *DeleteFriendRequest, opts ...grpc.CallOption) (*DeleteFriendResponse, error) {
 	client := social.NewSocialClient(m.cli.Conn())
 	return client.DeleteFriend(ctx, in, opts...)
+}
+
+func (m *defaultSocial) CheckChatPermission(ctx context.Context, in *CheckChatPermissionRequest, opts ...grpc.CallOption) (*CheckChatPermissionResponse, error) {
+	client := social.NewSocialClient(m.cli.Conn())
+	return client.CheckChatPermission(ctx, in, opts...)
 }

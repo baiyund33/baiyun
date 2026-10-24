@@ -12,6 +12,15 @@ type ApplyFriendResp struct {
 	Id int64 `json:"id"`
 }
 
+type CreateGroupReq struct {
+	Name      string  `json:"name"`
+	MemberIds []int64 `json:"memberIds,optional"`
+}
+
+type CreateGroupResp struct {
+	Group GroupInfo `json:"group"`
+}
+
 type DeleteFriendReq struct {
 	FriendUserId int64 `path:"friendUserId"`
 }
@@ -34,6 +43,28 @@ type FriendInfo struct {
 	CreatedAt    int64  `json:"createdAt"` // 添加好友时间，Unix秒。
 }
 
+type GroupActionResp struct {
+	GroupId int64 `json:"groupId"`
+}
+
+type GroupActorReq struct {
+	GroupId int64 `path:"groupId"`
+}
+
+type GroupInfo struct {
+	Id          int64  `json:"id"`
+	Name        string `json:"name"`
+	OwnerUserId int64  `json:"ownerUserId"`
+	CreatedAt   int64  `json:"createdAt"`
+}
+
+type GroupMemberInfo struct {
+	UserId   int64  `json:"userId"`
+	Name     string `json:"name"`
+	Role     int32  `json:"role"`
+	JoinedAt int64  `json:"joinedAt"`
+}
+
 type HandleFriendApplicationReq struct {
 	Id     int64 `path:"id"`
 	Status int32 `json:"status"`
@@ -42,6 +73,11 @@ type HandleFriendApplicationReq struct {
 type HandleFriendApplicationResp struct {
 	Id     int64 `json:"id"`
 	Status int32 `json:"status"`
+}
+
+type InviteGroupMembersReq struct {
+	GroupId   int64   `path:"groupId"`
+	MemberIds []int64 `json:"memberIds"`
 }
 
 type ListFriendApplicationsReq struct {
@@ -62,4 +98,20 @@ type ListFriendsReq struct {
 type ListFriendsResp struct {
 	Friends []FriendInfo `json:"friends"`
 	Total   int64        `json:"total"`
+}
+
+type ListGroupMembersResp struct {
+	Group GroupInfo         `json:"group"`
+	List  []GroupMemberInfo `json:"list"`
+}
+
+type ListGroupsReq struct {
+	BeforeId int64 `form:"beforeId,default=0"`
+	Limit    int32 `form:"limit,default=20"`
+}
+
+type ListGroupsResp struct {
+	List       []GroupInfo `json:"list"`
+	NextCursor int64       `json:"nextCursor"`
+	HasMore    bool        `json:"hasMore"`
 }
