@@ -1,5 +1,7 @@
 # 用户服务 Docker 部署
 
+2026-10-20补充：根Compose已扩展为7个后端；user Dockerfile全部缓存参数已修正为type=cache，容器增加NO_PROXY=*，原配置只读挂载与端口保持。构建上下文新增排除web/node_modules和web/dist。完整当前步骤见[七后端Compose](backend-compose.md)，本轮Docker实测仍待执行。
+
 更新：2026-10-02。用户确认 RPC/API 服务器部署完成，Postman Ping 测试通过；验证来源为用户反馈，代理未访问服务器。CRUD 和异常流程仍待验证。
 
 ## 作用与使用方

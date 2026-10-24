@@ -1,5 +1,13 @@
 # etcd 服务发现部署记录
 
+## 2026-10-12 实测故障：客户端同步到占位地址
+
+修复实测追加：用户重建服务器etcd后，member/list已公布http://43.136.35.79:2379。授权重启五后端，直接用户API与前端代理Ping均200，跨一分钟自动同步后前端→API→RPC仍200（130ms），五stderr为空。已检查本机go-zero1.10.3的discov/internal/vars.go与registry.go：AutoSyncInterval为time.Minute。初始Hosts和公布地址必须都有效；旧连接/发现缓存可暂时遮蔽错误，但没有证据确定历史故障出现的具体时间。未执行真实账号登录，后续用户人工验证。
+
+登录返回Request Timeout，实际user API和前端代理Ping均503/约3秒，日志显示lookup SERVER_IP失败。通过配置云etcd的 `/v3/cluster/member/list` 只读查询确认成员clientURLs为 `http://SERVER_IP:2379`。初始Hosts能连接不代表后续正常，客户端会自动同步etcd公布地址。
+
+需用户在服务器实际Compose中将 `--advertise-client-urls=http://SERVER_IP:2379` 替换为应用可达的实际IP或域名，在该Compose目录执行 `docker compose up -d --force-recreate etcd`。保留原数据卷，不清空数据。使用 `docker compose exec etcd /usr/local/bin/etcdctl --endpoints=http://127.0.0.1:2379 member list --write-out=table` 确认公布地址正确后，再重启依赖API/RPC/WS并验证Ping与登录。本轮没有修改服务器或执行重建，修复尚未确认。组件示例SERVER_IP不可原样部署。
+
 ## 2026-10-02：服务器 Compose 补充方案
 
 已提供 components/etcd/docker-compose.yml；仅把 etcd 服务块加入服务器 /data/by/docker-compose.yml 的 services 下，不增加第二个 services。SERVER_IP 必须替换为应用可访问的服务器 IP。使用官方 quay.io/coreos/etcd:v3.5.21 固定版本，未称为最新版；Ubuntu Docker Compose V2，单节点，无高可用。参考本地 go-zero-im 根 docker-compose.yaml 的独立组件组织，采用官方参数，未复制其地址或凭据。
@@ -51,3 +59,15 @@ social.api、API handler/routes/types/入口已存在。Config 当前定义 Frie
 
 用户前端登录返回Unavailable/server preface EOF。只读确认用户API8888与RPC8080均有Go进程监听，Vite用户代理指向8888；UserRpc配置云etcd key user.rpc。工具环境HTTPS_PROXY指向7897，NO_PROXY缺失，启动Go进程实际环境未确认，优先指导在实际启动终端NO_PROXY=*后重启。若仍失败临时用户API使用Endpoints127.0.0.1:8080替代Etcd以隔离云端登记旧地址，之后恢复发现并核对实际登记地址。未修改配置、环境、重启或发登录请求，尚未确认修复。
 追加证据：只读检查用户API进程52980的TCP连接，确认存在到127.0.0.1:7897的Established连接。优先在实际启动环境设置NO_PROXY=*并重启用户API，不能只改无关终端。
+
+### 2026-10-20重启时遗漏代理绕过的修复
+
+本次群服务重启遗漏了此前进程级NO_PROXY设置，启动环境只有HTTPS_PROXY指向本地7897，出现读取server preface失败。为社交RPC/API、IM RPC/API和WS的新进程设置NO_PROXY=*并重启后，五端口正常、stderr空，连接快照没有这些进程到7897的连接，RPC目的端口8080/8081/8082已建立连接；未执行真实账号或群数据库验收。
+
+在实际启动Go服务的PowerShell中，先执行：
+
+```powershell
+$env:NO_PROXY = '*'
+```
+
+然后在同一终端启动服务。这里只让新启动的应用连接绕过环境代理，不会关闭系统代理，也不会改变已运行进程。GoLand运行配置需另设NO_PROXY=*；Codex启动服务也必须显式给子进程提供此环境。下载依赖的代理需求与业务服务运行环境应分别处理。生产环境如需部分流量代理，应按真实etcd/RPC地址设置排除列表，不直接照搬本机全绕过策略。

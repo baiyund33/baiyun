@@ -15,3 +15,7 @@ bin
 dist
 **/*.exe
 **/*.test
+
+# 前端依赖和构建产物不参与 Go 镜像构建
+web/node_modules
+web/dist
