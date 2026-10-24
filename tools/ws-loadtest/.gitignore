@@ -1,0 +1,3 @@
+*.local.json
+results/
+.loadtest-*.tmp

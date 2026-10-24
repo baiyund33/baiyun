@@ -20,3 +20,7 @@ bin/
 .idea/
 .vscode/
 **/.obsidian/workspace.json
+
+# Python tool caches.
+**/__pycache__/
+*.pyc
