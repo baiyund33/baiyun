@@ -1,0 +1,76 @@
+syntax = "v1"
+
+info (
+	title: "聊天消息 API"
+	desc:  "查询聊天历史，支持向上滚动分页"
+)
+
+type (
+	ListChatHistoryReq {
+		FriendUserId int64  `path:"friendUserId"`
+		BeforeId     string `form:"beforeId,optional"`
+		Limit        int32  `form:"limit,default=20"`
+	}
+	ChatMessage {
+		GroupId    int64  `json:"groupId,optional"`
+		Id         string `json:"id"`
+		FromUserId int64  `json:"fromUserId"`
+		ToUserId   int64  `json:"toUserId"`
+		Content    string `json:"content"`
+		SentAt     int64  `json:"sentAt"`
+		ReadAt     int64  `json:"readAt"` // 接收方已读时间，Unix秒；0表示未读。
+	}
+	ListChatHistoryResp {
+		List       []ChatMessage `json:"list"`
+		NextCursor string        `json:"nextCursor"`
+		HasMore    bool          `json:"hasMore"`
+	}
+	ListConversationsReq {
+		BeforeId string `form:"beforeId,optional"`
+		Limit    int32  `form:"limit,default=20"`
+	}
+	Conversation {
+		ConversationId string      `json:"conversationId"`
+		PeerUserId     int64       `json:"peerUserId"`
+		Name           string      `json:"name"`
+		LastMessage    ChatMessage `json:"lastMessage"`
+		UnreadCount    int64       `json:"unreadCount"` // 当前用户在该会话中的未读消息数量。
+	}
+	ListConversationsResp {
+		List       []Conversation `json:"list"`
+		NextCursor string         `json:"nextCursor"`
+		HasMore    bool           `json:"hasMore"`
+	}
+	MarkMessagesReadReq {
+		FriendUserId int64    `path:"friendUserId"`
+		MessageIds   []string `json:"messageIds"`
+	}
+	MarkMessagesReadResp {
+		UpdatedCount int64 `json:"updatedCount"` // 本次请求新标记为已读的消息条数。
+	}
+)
+
+type (
+	ListGroupHistoryReq {
+		GroupId  int64  `path:"groupId"`
+		BeforeId string `form:"beforeId,optional"`
+		Limit    int32  `form:"limit,default=20"`
+	}
+)
+
+@server (
+	jwt: Auth
+)
+service im {
+	@handler listGroupHistory
+	get /api/im/groups/:groupId/messages (ListGroupHistoryReq) returns (ListChatHistoryResp)
+
+	@handler listChatHistory
+	get /api/im/messages/:friendUserId (ListChatHistoryReq) returns (ListChatHistoryResp)
+
+	@handler listConversations
+	get /api/im/conversations (ListConversationsReq) returns (ListConversationsResp)
+
+	@handler markMessagesRead
+	post /api/im/messages/:friendUserId/read (MarkMessagesReadReq) returns (MarkMessagesReadResp)
+}

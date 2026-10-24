@@ -1,0 +1,85 @@
+syntax = "proto3";
+
+package baiyun.im;
+
+option go_package = "./im";
+
+// 一条聊天消息。
+message ChatMessage {
+  string id = 1;
+  int64 from_user_id = 2;
+  int64 to_user_id = 3;
+  string content = 4;
+  int64 sent_at = 5;
+  // 接收方已读时间，Unix秒；0表示尚未读。
+  int64 read_at = 6;
+  int64 group_id = 7; // 大于0为群消息；单聊为0。
+}
+
+// 查询与某位用户的聊天历史。
+message ListChatHistoryRequest {
+  int64 user_id = 1;        // 当前用户，由 API 从 JWT 获取。
+  int64 friend_user_id = 2; // 聊天对象。
+  string before_id = 3;    // 查询更早消息的游标，首次传空。
+  int32 limit = 4;         // 每次条数，默认20，最大50。
+}
+
+
+// 会话列表中的一项。
+message Conversation {
+  string conversation_id = 1;   // 会话ID，例如17_18。
+  int64 peer_user_id = 2;        // 聊天另一方的用户ID。
+  string name = 3;               // 聊天另一方的昵称。
+  ChatMessage last_message = 4;  // 这个会话最新的一条消息。
+  // 当前用户在此会话收到但尚未读的消息数量。
+  int64 unread_count = 5;
+}
+
+message ListChatHistoryResponse {
+  // 本次查询返回的消息列表，repeated表示包含多条ChatMessage。
+  repeated ChatMessage list = 1;
+  // 下一页游标：还有更多消息时，返回本页最旧消息的ID，下次作为before_id传入。
+  string next_cursor = 2;
+  // 是否还有更早的消息：true继续加载，false停止分页。
+  bool has_more = 3;
+}
+
+message ListConversationsResponse {
+  repeated Conversation list = 1; // 本页会话列表。
+  string next_cursor = 2;          // 下一页游标，没有更多时为空。
+  bool has_more = 3;               // 是否还有下一页。
+}
+
+// 查询当前用户的会话列表。
+message ListConversationsRequest {
+  int64 user_id = 1;    // 当前用户，由API从JWT取得后传入。
+  string before_id = 2; // 上一页最后一个会话的最新消息ID，首次传空。
+  int32 limit = 3;      // 每页数量，后续logic实现默认20、最大50。
+}
+
+// 将指定消息标记为已读。
+message MarkMessagesReadRequest {
+  int64 user_id = 1;        // 阅读者，由API从JWT取得。
+  int64 friend_user_id = 2; // 聊天对象，也是这些消息的发送人。
+  repeated string message_ids = 3; // 本次实际看到的消息ID。
+}
+
+message MarkMessagesReadResponse {
+  // 本次新标记为已读的条数；重复提交时可以为0。
+  int64 updated_count = 1;
+}
+
+
+message ListGroupHistoryRequest {
+  int64 user_id = 1;
+  int64 group_id = 2;
+  string before_id = 3;
+  int32 limit = 4;
+}
+
+service Im {
+  rpc ListGroupHistory(ListGroupHistoryRequest) returns (ListChatHistoryResponse);
+  rpc ListChatHistory(ListChatHistoryRequest) returns (ListChatHistoryResponse);
+  rpc ListConversations(ListConversationsRequest) returns (ListConversationsResponse);
+  rpc MarkMessagesRead(MarkMessagesReadRequest) returns (MarkMessagesReadResponse);
+}

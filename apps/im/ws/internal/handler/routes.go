@@ -12,11 +12,16 @@ import (
 )
 
 func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
+	// 向 HTTP 服务注册路由
 	server.AddRoutes(
+		// 路由列表，可以包含多个接口
 		[]rest.Route{
 			{
+				// 匹配 GET 请求
 				Method:  http.MethodGet,
+				// 匹配 /ws 路径
 				Path:    "/ws",
+				// 创建处理函数，并把服务依赖交给它
 				Handler: wsConnectHandler(serverCtx),
 			},
 		},

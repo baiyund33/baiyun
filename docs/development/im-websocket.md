@@ -1,8 +1,49 @@
 # IM WebSocket 服务
 
+## 当前状态（2026-10-13，静态审阅）
+
+最新前端状态：已接入聊天界面，见[前端在线单聊](web-chat.md)。用户要求不进行运行测试，类型和打包通过；双账号验证待用户操作。下方前端尚未接入的描述为接入前的历史状态。
+
+在线转发已实现：handler解析文本JSON后调用logic.SendChatMessage；该方法先ValidateSendMessage，再CheckChatPermission，然后Manager.Get查询接收方的连接快照。服务端生成ChatMessage，使用Client.Send逐个发送；失败连接通过Client.Close关闭，由其handler释放登记。至少一个连接写入成功后，将相同JSON返回发送连接。
+
+关键文件：apps/im/ws/internal/logic/sendmessage.go、connection/client.go、handler/wsconnecthandler.go（均位于当前WS internal目录）。无在线连接返回“对方当前不在线”，全部发送失败返回“发送失败，对方连接已不可用”。发送人取握手身份，时间由服务器生成。当前无离线存储、消息ID及去重，写成功不代表对方已读，发送方返回失败也不能撤回已送出的消息。串行发送可能被慢连接拖延，当前仅适用单实例基础验证。
+
+参考：go-im/apps/im/ws/websocket/server.go的SendByUserId/Send、connection.go和message.go；借鉴按用户查连接并发送JSON。本项目支持同用户多个连接、逐消息好友权限及单连接写锁，失败后继续其他连接，暂不引入参考ACK机制。
+
+本轮仅Get-Content/rg静态核对，未构建、重启、访问数据库或运行Playwright。下一步用户在项目根目录构建WS，再重启8890，通过两个独立浏览器登录互为好友的账号并连接/ws；测试互发、关闭接收方所有连接后的离线错误、非好友拒绝及业务错误后继续发送。web/src目前尚未接入WebSocket，需先用浏览器控制台验证。
+
+以下为历史记录，旧“仅回显/尚未转发”描述不代表当前源码状态。
+
+
+权限调用顺序已修正：handler现在参数校验→l.CheckChatPermission→回显；失败返回type:error并continue，没有提前成功回显。社交RPC/WS构建通过并授权重启。初次WS失败源于etcd地址不配对引号，修正临时配置后8890与8081启动成功，原配置待用户修正。仅HTTP401/监听确认，未运行Playwright或实际双账号权限测试，仍未转发。手动验证需重新建立WS，用真实双向好友、非好友以及单向删除后的关系对比；删除数据操作由用户自行决定，不以自动测试改动真实数据。
+
+### 聊天权限RPC接入进展（2026-10-12，静态核对）
+
+social.proto新增CheckChatPermission，生成client/server/logic已存在。logic复用FriendModel.FindOneByUserIdFriendUserId分别查双方向；缺关系Allowed:false,nil，查询失败Internal，双向存在true。采用本学习版“双方保留关系才允许聊天”规则，不改变单向删除数据行为，两次查询与后续发送并非原子操作。
+
+WS Config增加SocialRpc zrpc.RpcClientConf，ServiceContext通过socialclient.NewSocial(zrpc.MustNewClient(c.SocialRpc))初始化共享客户端。运行YAML的云etcd地址和social.rpc Key与social API一致，未输出真实连接信息。im.example.yaml仍缺SocialRpc，待用户补齐占位配置。handler尚未调用此RPC，当前仍校验后回显，不将客户端初始化等同权限生效。本轮仅静态/gofmt只读检查，未构建或验证RPC调用，不使用Playwright。
+
+## 2026-10-12 启动与JSON协议验证
+
+当前handler已接入json.Unmarshal与ValidateSendMessage，sendWSError定义在wsconnecthandler.go末尾（同包函数无需另建wserror.go），返回type:error/message后继续读取，合法JSON暂原样回显。Client.Send、Manager指针类型及同一包装对象的登记/移除接入静态通过。此阶段不检查用户存在/好友关系，不转发消息，不存储。
+
+用户授权校验并启动：根目录执行 `go build ./apps/user/rpc/... ./apps/user/api/... ./apps/social/rpc/... ./apps/social/api/... ./apps/im/ws/...` 成功。`node web/node_modules/typescript/bin/tsc --project web/tsconfig.json --noEmit` 成功。前端构建首次误在根目录执行导致找不到index.html，改为web目录执行 `node node_modules/vite/bin/vite.js build` 后成功。未修改业务代码或运行配置；client.go仍有gofmt可清理的空白。
+
+按端口和go run父进程命令精确停止五个本项目旧后端，隐藏重启user RPC8080、social RPC8081、user API8888、social API8889与WS8890，前端Vite localhost:3000启动。NO_PROXY=*仅新进程继承，不更改全局环境。实际PID分别1908/13028/30448/9796/30508，前端37812；六个stderr日志均空。日志目录 `C:\Users\29417\AppData\Local\Temp\baiyun-runtime-20261012-213722`。实际用户HTTP Ping经RPC返回hello startup-check；社交/WS无令牌401；前端HTTP200。服务保留运行。
+
+更新 `web/tests/websocket.e2e.cjs` 适配JSON协议，Playwright+Edge连接真实8890服务共22项检查通过：合法Unicode JSON回显、六种业务错误并在同一连接恢复、1000码点边界/首尾空格保留、二进制拒绝后恢复、七类鉴权401、来源403、消息64KiB限制、并发连接、健康空闲70014ms后回显与正常1000关闭、无Pong客户端60004ms收到1001关闭帧、重连。超限仍1006/wasClean=false，完整关闭握手未完善。报告 `web/tests/results/websocket-results.json` 被忽略且不含凭据；测试JWT仅内存，不进行真实账户登录或数据库写入。
+
+浏览器另验证实际前端登录表单可见、注册/登录页签切换与无pageerror；没有提交注册或登录。管理器登记/清理与同连接写锁目前以静态接入核对为主，22项测试不等同于专门的并发写压测或内存泄漏检测。下一步通过社交RPC校验聊天权限，再实现单实例在线转发。
+
 更新：2026-10-11。状态：JWT鉴权、来源白名单、连接升级、回显与心跳已通过最新代码独立服务测试；超限关闭code1006待完善。没有好友转发或存储。下方准备步骤与早期测试记录保留为历史进展。
 
 ## 2026-10-12 提交前核对
+
+消息类型已由用户创建于internal/types/message.go：SendMessageRequest包含toUserId/content，ChatMessage包含type/fromUserId/toUserId/content/sentAt。handler尚未解析该JSON，仍为回显。下一步logic.ValidateSendMessage校验目标与正文，JSON衔接留在handler；申请/好友校验及转发未实现，不能将消息类型等同于聊天功能完成。
+
+安全写入后续静态核对：Manager的Add/Remove/Get均使用*Client，Client.Send在独立写锁内设置写期限并WriteMessage；handler只创建一个Client且用于登记、移除与回显。读/心跳/Close仍使用原conn，整体接入静态正确，未构建/运行验证，client.go需格式化。下一步消息JSON类型借鉴参考websocket/message.go，先定义目标用户/正文请求与含type、发送人、接收人、时间的服务端消息；不直接搬ACK、重试架构，类型尚未创建。后续发送人只能取握手JWT身份，转发前必须校验社交权限。
+
+后续静态进展：Manager已加入Add/Remove；ServiceContext初始化共享Connections，handler在Upgrade成功后登记并defer移除，退出时按done通知、Remove、Close顺序清理。尚未运行验证此接入。Manager.Get查询快照和每连接安全发送待实现，不将登记表的锁视为WebSocket写入锁。
 
 用户已在读取超时分支尽力发送1001关闭帧，并创建 `internal/connection/manager.go`：Manager包含RWMutex与用户多连接集合，NewManager初始化外层map。注册/移除/查询方法及安全发送尚未实现，也未接入ServiceContext，不能视为在线管理已完成。连接管理借鉴参考 `easy-im-master/go-im/apps/im/ws/websocket/server.go` 的索引和锁；本项目允许多个页面连接，参考实现则替换同用户旧连接。
 

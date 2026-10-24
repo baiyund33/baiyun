@@ -8,3 +8,24 @@ Auth:
 
 AllowedOrigins:
   - "http://localhost:3000"
+
+
+SocialRpc:
+  Etcd:
+    Hosts:
+      - "ETCD_HOST:2379"
+    Key: social.rpc
+
+Mongo:
+  Url: "mongodb://MONGO_USER:MONGO_PASSWORD@MONGO_HOST:MONGO_PORT/?authSource=admin"
+  Db: "BAIYUN_IM_DATABASE"
+
+Kafka:
+  Enabled: false
+  Brokers:
+    - "KAFKA_HOST:9092"
+  Topic: baiyun.im.messages.v1
+  GroupID: baiyun-im-message-writer-v1
+  PublishTimeoutMs: 3000
+  MongoBatchSize: 100
+  MongoBatchWaitMs: 10

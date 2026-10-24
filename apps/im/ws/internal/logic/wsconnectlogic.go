@@ -7,6 +7,7 @@ import (
 	"context"
 
 	"baiyun/apps/im/ws/internal/svc"
+
 	"github.com/zeromicro/go-zero/core/logx"
 )
 
@@ -19,7 +20,7 @@ type WsConnectLogic struct {
 func NewWsConnectLogic(ctx context.Context, svcCtx *svc.ServiceContext) *WsConnectLogic {
 	return &WsConnectLogic{
 		Logger: logx.WithContext(ctx),
-		ctx:    ctx,
+		ctx:    ctx, // 保存 handler 传入的上下文，供 logic 获取用户身份等信息。
 		svcCtx: svcCtx,
 	}
 }

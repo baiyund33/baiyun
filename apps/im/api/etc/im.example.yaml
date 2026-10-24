@@ -1,0 +1,11 @@
+Name: im-api
+Host: 0.0.0.0
+Port: 8891
+
+Auth:
+  AccessSecret: "CHANGE_ME_SHARED_JWT_SECRET"
+  AccessExpire: 7200
+
+ImRpc:
+  Endpoints:
+    - im-rpc:8082
