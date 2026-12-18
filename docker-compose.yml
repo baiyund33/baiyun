@@ -1,5 +1,5 @@
 # 在项目根目录执行 docker compose up -d --build。
-# 启动前创建外部网络baiyun_shared，并将MySQL接入该网络；见docs/deploy/mysql-network.md。
+# 启动前创建外部网络baiyun_shared，；PostgreSQL连接43.136.35.79:17890，见docs/deploy/postgresql.md。
 services:
   user-rpc:
     image: baiyun-user-rpc:1.0.0
@@ -12,11 +12,15 @@ services:
       - default
       - db-shared
     environment:
+      - BAIYUN_USER_POSTGRES_DSN=${BAIYUN_USER_POSTGRES_DSN:-}
       - TZ=Asia/Shanghai
       - NO_PROXY=*
       - BAIYUN_READ_CACHE_ENABLED=${BAIYUN_READ_CACHE_ENABLED:-false}
       - BAIYUN_READ_CACHE_HOST=${BAIYUN_READ_CACHE_HOST:-redis:6379}
       - BAIYUN_REDIS_PASSWORD=${BAIYUN_REDIS_PASSWORD:-}
+      - BAIYUN_PROFILE_EVENTS_ENABLED=${BAIYUN_PROFILE_EVENTS_ENABLED:-false}
+      - BAIYUN_PROFILE_EVENTS_BROKERS=${BAIYUN_PROFILE_EVENTS_BROKERS:-kafka:9092}
+      - BAIYUN_PROFILE_EVENTS_TOPIC=${BAIYUN_PROFILE_EVENTS_TOPIC:-baiyun.user.profile_events.v1}
     volumes:
       - ./apps/user/rpc/etc/user.yaml:/app/etc/user.yaml:ro
 
@@ -48,12 +52,16 @@ services:
       - default
       - db-shared
     environment:
+      - BAIYUN_SOCIAL_POSTGRES_DSN=${BAIYUN_SOCIAL_POSTGRES_DSN:-}
       - BAIYUN_CHAT_DIAGNOSTICS=${BAIYUN_CHAT_DIAGNOSTICS:-false}
       - TZ=Asia/Shanghai
       - NO_PROXY=*
       - BAIYUN_READ_CACHE_ENABLED=${BAIYUN_READ_CACHE_ENABLED:-false}
       - BAIYUN_READ_CACHE_HOST=${BAIYUN_READ_CACHE_HOST:-redis:6379}
       - BAIYUN_REDIS_PASSWORD=${BAIYUN_REDIS_PASSWORD:-}
+      - BAIYUN_PROFILE_EVENTS_ENABLED=${BAIYUN_PROFILE_EVENTS_ENABLED:-false}
+      - BAIYUN_PROFILE_EVENTS_BROKERS=${BAIYUN_PROFILE_EVENTS_BROKERS:-kafka:9092}
+      - BAIYUN_PROFILE_EVENTS_TOPIC=${BAIYUN_PROFILE_EVENTS_TOPIC:-baiyun.user.profile_events.v1}
     volumes:
       - ./apps/social/rpc/etc/social.yaml:/app/etc/social.yaml:ro
     depends_on:

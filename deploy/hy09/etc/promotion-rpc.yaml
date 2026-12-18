@@ -1,0 +1,8 @@
+Name: promotion.rpc
+ListenOn: 0.0.0.0:8084
+Postgres:
+  MaxOpenConns: 12
+UserRpc:
+  Endpoints: ["user-rpc:8080"]
+AccountRpc:
+  Endpoints: ["account-rpc:8083"]

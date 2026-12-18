@@ -1,0 +1,8 @@
+{
+  "host": "43.136.35.79",
+  "port": 17890,
+  "database": "bydatabase",
+  "maxOpenConns": 32,
+  "readPrefix": "baiyun:read:pg:v1",
+  "permissionPrefix": "baiyun:permission:pg:v1"
+}

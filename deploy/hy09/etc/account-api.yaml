@@ -1,0 +1,8 @@
+Name: account-api
+Host: 0.0.0.0
+Port: 8892
+MaxBytes: 65536
+Middlewares:
+  Log: false
+AccountRpc:
+  Endpoints: ["account-rpc:8083"]
