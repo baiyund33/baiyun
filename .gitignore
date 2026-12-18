@@ -1,7 +1,6 @@
 # Local runtime configuration; commit templates only.
 apps/**/etc/*.yaml
 !apps/**/etc/*.example.yaml
-docker-compose.yml
 .env
 .env.*
 !.env.example
