@@ -5,10 +5,11 @@ Etcd:
   - ETCD_HOST:2379
   Key: social.rpc
 
-# MySQL 配置
-Mysql:
-  MaxOpenConns: 64 # 单项对照时在服务器改为128，先确认MySQL总连接预算
-  DataSource: "DB_USER:DB_PASSWORD@tcp(MYSQL_HOST:3306)/DB_NAME?charset=utf8mb4&parseTime=true&loc=Asia%2FShanghai"
+# PostgreSQL：服务器地址43.136.35.79，开放端口17890。
+# 正式凭据优先由 BAIYUN_SOCIAL_POSTGRES_DSN 提供。
+Postgres:
+  MaxOpenConns: 64
+  DataSource: "host=43.136.35.79 port=17890 user=DB_USER password=DB_PASSWORD dbname=DB_NAME sslmode=disable TimeZone=Asia/Shanghai"
 
 UserRpc:
   Etcd:
@@ -19,11 +20,11 @@ UserRpc:
 # Set BAIYUN_READ_CACHE_ENABLED=true in server .env after Redis joins baiyun_shared.
 
 # 权限缓存独立开关，不受BAIYUN_READ_CACHE_ENABLED控制；默认关闭。
-# 开启后好友变更要求先建立Redis围栏，故障时读权限仍回查MySQL。
+# 开启后好友变更要求先建立Redis围栏，故障时读权限仍回查PostgreSQL。
 PermissionCache:
   Enabled: false
   Host: redis:6379
-  Prefix: baiyun:permission:v1
+  Prefix: baiyun:permission:pg:v1
   TTLSeconds: 30
   TimeoutMs: 50
   FillTimeoutMs: 2000
@@ -36,7 +37,18 @@ PermissionCache:
 ReadCache:
   Enabled: false
   Host: redis:6379
-  Prefix: baiyun:read:v1
+  Prefix: baiyun:read:pg:v1
   TTLSeconds: 60
   TimeoutMs: 100
   FillTimeoutMs: 2000
+
+# 需与 user-rpc 的 ProfileEvents 同步开启，并确认 friend 表已创建 idx_friend_user (friend_user_id, user_id) 覆盖索引。
+ProfileEvents:
+  Enabled: false
+  Brokers:
+    - "kafka:9092"
+  Topic: baiyun.user.profile_events.v1
+  GroupID: baiyun-social-profile-cache-invalidator-v1
+  QueryBatchSize: 200
+  InvalidateBatchSize: 100
+  HandleTimeoutMs: 5000

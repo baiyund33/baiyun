@@ -3,6 +3,7 @@ package models
 import (
 	"context"
 	"errors"
+	"fmt"
 	"github.com/zeromicro/go-zero/core/stores/sqlx"
 	"strings"
 )
@@ -41,10 +42,10 @@ func (m *customGroupMemberModel) InsertBatch(ctx context.Context, groupID int64,
 		if id == ownerID {
 			role = 1
 		}
-		values[i] = "(?,?,?)"
+		values[i] = fmt.Sprintf("($%d,$%d,$%d)", i*3+1, i*3+2, i*3+3)
 		args = append(args, groupID, id, role)
 	}
-	_, err := m.conn.ExecCtx(ctx, "insert into `group_member` (`group_id`,`user_id`,`role`) values "+strings.Join(values, ","), args...)
+	_, err := m.conn.ExecCtx(ctx, "insert into group_member (group_id,user_id,role) values "+strings.Join(values, ","), args...)
 	return err
 }
 

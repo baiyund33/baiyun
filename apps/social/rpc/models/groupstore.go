@@ -3,6 +3,7 @@ package models
 import (
 	"context"
 	"errors"
+	"fmt"
 	"sort"
 
 	"github.com/zeromicro/go-zero/core/stores/sqlx"
@@ -37,11 +38,7 @@ func (m *groupStore) Create(ctx context.Context, owner int64, name string, ids [
 	err := m.conn.TransactCtx(ctx, func(ctx context.Context, session sqlx.Session) error {
 		conn := sqlx.NewSqlConnFromSession(session)
 		groups, members := NewChatGroupModel(conn), NewGroupMemberModel(conn)
-		result, err := groups.Insert(ctx, &ChatGroup{Name: name, OwnerUserId: owner})
-		if err != nil {
-			return err
-		}
-		id, err := result.LastInsertId()
+		id, err := groups.Insert(ctx, &ChatGroup{Name: name, OwnerUserId: owner})
 		if err != nil {
 			return err
 		}
@@ -59,13 +56,13 @@ func (m *groupStore) Create(ctx context.Context, owner int64, name string, ids [
 
 func (m *groupStore) List(ctx context.Context, userID, beforeID, limit int64) ([]*ChatGroup, error) {
 	list := make([]*ChatGroup, 0)
-	query := "select g.id,g.name,g.owner_user_id,g.status,g.created_at,g.updated_at from chat_group g join group_member m on m.group_id=g.id where m.user_id=? and g.status=0"
+	query := "select g.id,g.name,g.owner_user_id,g.status,g.created_at,g.updated_at from chat_group g join group_member m on m.group_id=g.id where m.user_id=$1 and g.status=0"
 	args := []any{userID}
 	if beforeID > 0 {
-		query += " and g.id<?"
+		query += " and g.id<$2"
 		args = append(args, beforeID)
 	}
-	query += " order by g.id desc limit ?"
+	query += fmt.Sprintf(" order by g.id desc limit $%d", len(args)+1)
 	args = append(args, limit)
 	err := m.conn.QueryRowsCtx(ctx, &list, query, args...)
 	return list, err
@@ -74,7 +71,7 @@ func (m *groupStore) List(ctx context.Context, userID, beforeID, limit int64) ([
 // 所有成员变更先锁同一条群记录，以此串行化容量检查、邀请、退出、解散。
 func lockedGroup(ctx context.Context, session sqlx.Session, groupID int64) (*ChatGroup, error) {
 	var group ChatGroup
-	err := session.QueryRowCtx(ctx, &group, "select "+chatGroupRows+" from chat_group where id=? and status=0 for update", groupID)
+	err := session.QueryRowCtx(ctx, &group, "select "+chatGroupRows+" from chat_group where id=$1 and status=0 for update", groupID)
 	if errors.Is(err, sqlx.ErrNotFound) {
 		return nil, ErrGroupNotFound
 	}
@@ -82,7 +79,7 @@ func lockedGroup(ctx context.Context, session sqlx.Session, groupID int64) (*Cha
 }
 func membersInSession(ctx context.Context, session sqlx.Session, groupID int64) ([]*GroupMember, error) {
 	list := make([]*GroupMember, 0)
-	err := session.QueryRowsCtx(ctx, &list, "select "+groupMemberRows+" from group_member where group_id=? order by user_id limit 101", groupID)
+	err := session.QueryRowsCtx(ctx, &list, "select "+groupMemberRows+" from group_member where group_id=$1 order by user_id limit 101", groupID)
 	if err == nil && len(list) > MaxGroupMembers {
 		return nil, ErrGroupFull
 	}
@@ -154,7 +151,7 @@ func (m *groupStore) Leave(ctx context.Context, userID, groupID int64) error {
 		if group.OwnerUserId == userID {
 			return ErrGroupOwnerCannotLeave
 		}
-		result, err := session.ExecCtx(ctx, "delete from group_member where group_id=? and user_id=?", groupID, userID)
+		result, err := session.ExecCtx(ctx, "delete from group_member where group_id=$1 and user_id=$2", groupID, userID)
 		if err != nil {
 			return err
 		}
@@ -178,11 +175,11 @@ func (m *groupStore) Dissolve(ctx context.Context, userID, groupID int64) error 
 		if group.OwnerUserId != userID {
 			return ErrGroupOwnerRequired
 		}
-		if _, err = session.ExecCtx(ctx, "update chat_group set status=1 where id=?", groupID); err != nil {
+		if _, err = session.ExecCtx(ctx, "update chat_group set status=1,updated_at=clock_timestamp() where id=$1", groupID); err != nil {
 			return err
 		}
-		_, err = session.ExecCtx(ctx, "delete from group_member where group_id=?", groupID)
-		// Mongo消息保留；不在MySQL事务中尝试跨库删除消息。
+		_, err = session.ExecCtx(ctx, "delete from group_member where group_id=$1", groupID)
+		// Mongo消息保留；不在PostgreSQL事务中尝试跨库删除消息。
 		return err
 	})
 }

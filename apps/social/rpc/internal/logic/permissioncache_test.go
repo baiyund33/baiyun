@@ -109,7 +109,7 @@ func TestPermissionCacheAcceptClearsNegativeAfterCommitAndRejectDoesNotMutate(t 
 				mock.ExpectExec("insert permission pair").WillReturnResult(sqlmock.NewResult(0, 2))
 			}
 			mock.ExpectCommit()
-			services.MysqlConn = sqlx.NewSqlConnFromDB(db)
+			services.SQLConn = sqlx.NewSqlConnFromDB(db)
 			services.FriendRequestModel = cacheRequestModel{}
 			_, err = NewHandleFriendApplicationLogic(context.Background(), services).HandleFriendApplication(&social.HandleFriendApplicationRequest{Id: 9, UserId: 17, Status: desired})
 			if err != nil {
@@ -139,7 +139,7 @@ func TestPermissionCacheUnavailableFencePreventsRelationshipWrites(t *testing.T)
 	if status.Code(err) != codes.Unavailable || m.deleteCalls != 0 {
 		t.Fatalf("unfenced delete: %v calls=%d", err, m.deleteCalls)
 	}
-	services.FriendRequestModel = cacheRequestModel{} // nil MysqlConn must never be reached
+	services.FriendRequestModel = cacheRequestModel{} // nil SQLConn must never be reached
 	_, err = NewHandleFriendApplicationLogic(context.Background(), services).HandleFriendApplication(&social.HandleFriendApplicationRequest{Id: 9, UserId: 17, Status: 1})
 	if status.Code(err) != codes.Unavailable {
 		t.Fatalf("unfenced accept: %v", err)
@@ -213,7 +213,7 @@ func TestPermissionCacheTransactionFailureLeavesPairUncached(t *testing.T) {
 				mock.ExpectExec("insert permission pair").WillReturnError(errors.New("write failed"))
 				mock.ExpectRollback()
 			}
-			services.MysqlConn = sqlx.NewSqlConnFromDB(db)
+			services.SQLConn = sqlx.NewSqlConnFromDB(db)
 			services.FriendRequestModel = cacheRequestModel{}
 			_, err = NewHandleFriendApplicationLogic(context.Background(), services).HandleFriendApplication(&social.HandleFriendApplicationRequest{Id: 9, UserId: 17, Status: 1})
 			if err == nil {

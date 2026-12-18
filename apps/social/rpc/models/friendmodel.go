@@ -29,6 +29,9 @@ type (
 		// 单向删除好友，返回是否实际删除了一条记录。
 		DeleteByUserID(ctx context.Context, userID, friendUserID int64) (bool, error)
 		AreMutualFriends(ctx context.Context, userID int64, friendIDs []int64) (bool, error)
+
+		// 游标分批查询将 friendUserID 登记为好友的 user_id 列表（依赖 idx_friend_user 覆盖索引）。
+		FindFollowerIDsAfter(ctx context.Context, friendUserID, afterUserID, limit int64) ([]int64, error)
 	}
 
 	customFriendModel struct {
@@ -51,10 +54,10 @@ func (m *customFriendModel) AreMutualFriends(ctx context.Context, userID int64, 
 		if id <= 0 || id == userID {
 			return false, errors.New("好友ID无效")
 		}
-		placeholders[i] = "?"
+		placeholders[i] = fmt.Sprintf("$%d", i+2)
 		args = append(args, id)
 	}
-	query := "select count(*) from friend f join friend r on r.user_id=f.friend_user_id and r.friend_user_id=f.user_id where f.user_id=? and f.friend_user_id in (" + strings.Join(placeholders, ",") + ")"
+	query := "select count(*) from friend f join friend r on r.user_id=f.friend_user_id and r.friend_user_id=f.user_id where f.user_id=$1 and f.friend_user_id in (" + strings.Join(placeholders, ",") + ")"
 	var count int64
 	err := m.conn.QueryRowCtx(ctx, &count, query, args...)
 	return count == int64(len(ids)), err
@@ -79,9 +82,9 @@ func (m *customFriendModel) CreatePair(
 	}
 
 	query := fmt.Sprintf(
-		"insert into %s (`user_id`, `friend_user_id`) "+
-			"values (?, ?), (?, ?) "+
-			"on duplicate key update `id` = `id`", // 已存在的好友关系保持不变。
+		"insert into %s (user_id, friend_user_id) "+
+			"values ($1, $2), ($3, $4) "+
+			"on conflict (user_id,friend_user_id) do nothing", // 已存在的好友关系保持不变。
 		m.table,
 	)
 
@@ -92,7 +95,7 @@ func (m *customFriendModel) CreatePair(
 // 分页查询某用户的好友列表
 func (m *customFriendModel) FindByUserID(ctx context.Context, userID, limit, offset int64) ([]*Friend, error) {
 	query := fmt.Sprintf(
-		"select %s from %s where `user_id` = ? order by `id` desc limit ? offset ?",
+		"select %s from %s where user_id = $1 order by id desc limit $2 offset $3",
 		friendRows, m.table,
 	)
 	friends := make([]*Friend, 0)
@@ -103,7 +106,7 @@ func (m *customFriendModel) FindByUserID(ctx context.Context, userID, limit, off
 // 统计该用户的好友数量。
 func (m *customFriendModel) CountByUserID(ctx context.Context, userID int64) (int64, error) {
 	query := fmt.Sprintf(
-		"select count(*) from %s where `user_id` = ?",
+		"select count(*) from %s where user_id = $1",
 		m.table,
 	)
 	var total int64
@@ -117,7 +120,7 @@ func (m *customFriendModel) CountByUserID(ctx context.Context, userID int64) (in
 func (m *customFriendModel) DeleteByUserID(ctx context.Context, userID, friendUserID int64) (bool, error) {
 
 	query := fmt.Sprintf(
-		"delete from %s where `user_id` = ? and `friend_user_id` = ?",
+		"delete from %s where user_id = $1 and friend_user_id = $2",
 		m.table,
 	)
 	result, err := m.conn.ExecCtx(ctx, query, userID, friendUserID)
@@ -129,6 +132,19 @@ func (m *customFriendModel) DeleteByUserID(ctx context.Context, userID, friendUs
 		return false, err
 	}
 	return rowsAffected == 1, nil
+}
+
+func (m *customFriendModel) FindFollowerIDsAfter(ctx context.Context, friendUserID, afterUserID, limit int64) ([]int64, error) {
+	if friendUserID <= 0 || afterUserID < 0 || limit < 1 || limit > 1000 {
+		return nil, errors.New("好友反查分页参数无效")
+	}
+	query := fmt.Sprintf(
+		"select user_id from %s where friend_user_id = $1 and user_id > $2 order by user_id asc limit $3",
+		m.table,
+	)
+	ids := make([]int64, 0)
+	err := m.conn.QueryRowsCtx(ctx, &ids, query, friendUserID, afterUserID, limit)
+	return ids, err
 }
 
 func (m *customFriendModel) withSession(session sqlx.Session) FriendModel {

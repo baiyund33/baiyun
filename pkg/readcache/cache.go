@@ -180,13 +180,48 @@ func (c *Cache) Invalidate(ctx context.Context, namespaces ...string) {
 	}
 	bounded, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Duration(c.config.TimeoutMs)*time.Millisecond)
 	defer cancel()
+	if err := c.invalidateOnce(bounded, namespaces); err != nil {
+		c.failed(ctx)
+	}
+}
+
+// InvalidateBatch 按批次刷新大量命名空间版本，防止单次 Lua 传数千个 Key 阻塞单线程 Redis。
+// 与 Invalidate 不同，这里向异步调用方返回错误，由调用方决定是否重试或跳过位点提交。
+func (c *Cache) InvalidateBatch(ctx context.Context, batchSize int, namespaces []string) error {
+	if c == nil || len(namespaces) == 0 {
+		return nil
+	}
+	if batchSize <= 0 {
+		batchSize = 100
+	}
+	if batchSize > 200 {
+		batchSize = 200
+	}
+	for start := 0; start < len(namespaces); start += batchSize {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		end := min(start+batchSize, len(namespaces))
+		bounded, cancel := context.WithTimeout(ctx, time.Duration(c.config.TimeoutMs)*time.Millisecond)
+		err := c.invalidateOnce(bounded, namespaces[start:end])
+		cancel()
+		if err != nil {
+			if ctx.Err() != nil {
+				return ctx.Err()
+			}
+			c.failed(ctx)
+			return err
+		}
+	}
+	return nil
+}
+
+func (c *Cache) invalidateOnce(ctx context.Context, namespaces []string) error {
 	args := make([]any, len(namespaces))
 	for i := range args {
 		args[i] = token()
 	}
-	if err := c.client.Eval(bounded, invalidateScript, c.keys(namespaces), args...).Err(); err != nil {
-		c.failed(ctx)
-	}
+	return c.client.Eval(ctx, invalidateScript, c.keys(namespaces), args...).Err()
 }
 
 // Load 合并当前进程同一缓存键的并发回源，不是跨实例的分布式锁。

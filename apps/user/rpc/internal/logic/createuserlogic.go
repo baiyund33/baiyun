@@ -25,14 +25,10 @@ func NewCreateUserLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Create
 }
 
 func (l *CreateUserLogic) CreateUser(in *user.CreateUserRequest) (*user.CreateUserResponse, error) {
-	result, err := l.svcCtx.UserModel.Insert(l.ctx, &models.User{
+	id, err := l.svcCtx.UserModel.Insert(l.ctx, &models.User{
 		Name:  in.Name,
 		Phone: in.Phone,
 	})
-	if err != nil {
-		return nil, err
-	}
-	id, err := result.LastInsertId()
 	if err != nil {
 		return nil, err
 	}

@@ -2,6 +2,7 @@ package logic
 
 import (
 	"baiyun/apps/user/rpc/models"
+	"baiyun/pkg/profileevent"
 	"baiyun/pkg/readcache"
 	"context"
 	"errors"
@@ -40,6 +41,16 @@ func (l *DeleteUserLogic) DeleteUser(in *user.DeleteUserRequest) (*user.DeleteUs
 	if err != nil {
 		return nil, err
 	}
-	l.svcCtx.ReadCache.Invalidate(l.ctx, readcache.Profiles)
+	if l.svcCtx.ProfileProducer != nil {
+		event, err := profileevent.NewEvent(profileevent.TypeDeleted, in.GetId())
+		if err != nil {
+			l.Errorf("构造用户删除事件失败，userId=%d，将依靠读缓存TTL兜底: %v", in.GetId(), err)
+		} else if err := l.svcCtx.ProfileProducer.Publish(l.ctx, event); err != nil {
+			// 数据库已提交，不能改判业务失败；记录告警并由好友列表 60s TTL 兜底过期。
+			l.Errorf("发布用户删除事件失败，userId=%d，将依靠读缓存TTL兜底: %v", in.GetId(), err)
+		}
+	} else {
+		l.svcCtx.ReadCache.Invalidate(l.ctx, readcache.Profiles)
+	}
 	return &user.DeleteUserResponse{Id: in.GetId()}, nil
 }

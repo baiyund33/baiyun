@@ -10,6 +10,7 @@ import (
 	"baiyun/apps/social/rpc/models"
 	"baiyun/apps/social/rpc/social"
 	"baiyun/apps/user/rpc/userclient"
+	"baiyun/pkg/profileevent"
 	"baiyun/pkg/readcache"
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/alicebob/miniredis/v2"
@@ -58,6 +59,27 @@ func (m *listCacheModel) FindByUserID(_ context.Context, id, limit, offset int64
 		}
 	}
 	return rows, nil
+}
+
+func (m *listCacheModel) FindFollowerIDsAfter(_ context.Context, friendUserID, afterUserID, limit int64) ([]int64, error) {
+	ids := make([]int64, 0)
+	for pair, v := range m.relations {
+		if pair[1] == friendUserID && v && pair[0] > afterUserID {
+			ids = append(ids, pair[0])
+		}
+	}
+	// 简单排序满足严格递增约定。
+	for i := 0; i < len(ids); i++ {
+		for j := i + 1; j < len(ids); j++ {
+			if ids[j] < ids[i] {
+				ids[i], ids[j] = ids[j], ids[i]
+			}
+		}
+	}
+	if int64(len(ids)) > limit {
+		ids = ids[:limit]
+	}
+	return ids, nil
 }
 
 type cacheNames struct {
@@ -165,7 +187,7 @@ func TestAcceptInvalidatesBothOnlyAfterCommit(t *testing.T) {
 				mock.ExpectExec("insert pair").WillReturnResult(sqlmock.NewResult(1, 2))
 				mock.ExpectCommit()
 			}
-			services := &svc.ServiceContext{MysqlConn: sqlx.NewSqlConnFromDB(db), FriendRequestModel: cacheRequestModel{}, FriendModel: cachePairModel{}, ReadCache: c}
+			services := &svc.ServiceContext{SQLConn: sqlx.NewSqlConnFromDB(db), FriendRequestModel: cacheRequestModel{}, FriendModel: cachePairModel{}, ReadCache: c}
 			_, err = NewHandleFriendApplicationLogic(ctx, services).HandleFriendApplication(&social.HandleFriendApplicationRequest{Id: 9, UserId: 17, Status: 1})
 			if rollback != (err != nil) {
 				t.Fatal("wrong transaction result", err)
@@ -183,5 +205,69 @@ func TestAcceptInvalidatesBothOnlyAfterCommit(t *testing.T) {
 				t.Fatal(err)
 			}
 		})
+	}
+}
+
+func TestTargetedProfileEventsDoNotInvalidateUnrelatedUsers(t *testing.T) {
+	c, _ := friendCache(t)
+	ctx := context.Background()
+	// 16 加了 17 为好友；99 加了 100 为好友（99 与 17 完全无关）。
+	model := &listCacheModel{friendModelStub: friendModelStub{relations: map[[2]int64]bool{
+		{16, 17}:  true,
+		{17, 16}:  true,
+		{99, 100}: true,
+		{100, 99}: true,
+	}}}
+	names := &cacheNames{name: "old"}
+	services := &svc.ServiceContext{
+		FriendModel:          model,
+		UserRpc:              names,
+		ReadCache:            c,
+		ProfileEventsEnabled: true,
+	}
+	list := func(id int64) *social.ListFriendsResponse {
+		t.Helper()
+		r, err := NewListFriendsLogic(ctx, services).ListFriends(&social.ListFriendsRequest{UserId: id})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return r
+	}
+
+	if list(16).List[0].Name != "old" || list(99).List[0].Name != "old" {
+		t.Fatal("initial cache fill failed")
+	}
+	countsAfterWarm := model.counts
+	// 开启定向事件模式后，全局 Profiles 失效不应波及好友列表。
+	c.Invalidate(ctx, readcache.Profiles)
+	_ = list(16)
+	_ = list(99)
+	if model.counts != countsAfterWarm {
+		t.Fatal("global Profiles invalidation should not affect targeted profile-event mode")
+	}
+
+	// 用户 17 改名，消费定向失效事件：只失效 16 的缓存，陌生人 99 必须继续命中！
+	names.name = "new"
+	consumer, err := profileevent.NewConsumer(profileevent.ConsumerConfig{
+		Enabled:             true,
+		Brokers:             []string{"127.0.0.1:9092"},
+		QueryBatchSize:      10,
+		InvalidateBatchSize: 10,
+	}, model, c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer consumer.Close()
+	event, _ := profileevent.NewEvent(profileevent.TypeUpdated, 17)
+	if invalidated, err := consumer.HandleEvent(ctx, event); err != nil || invalidated != 1 {
+		t.Fatalf("expected 1 follower invalidated, got (%d, %v)", invalidated, err)
+	}
+
+	if got := list(16).List[0].Name; got != "new" {
+		t.Fatalf("follower 16 got stale nickname %q", got)
+	}
+	countsAfterFollowerReload := model.counts
+	if got := list(99).List[0].Name; got != "old" || model.counts != countsAfterFollowerReload {
+		t.Fatalf("unrelated user 99 cache was invalidated (name=%q, counts=%d vs %d)", got, model.counts, countsAfterFollowerReload)
 	}
 }

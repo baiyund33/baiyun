@@ -40,10 +40,10 @@ func NewFriendRequestModel(conn sqlx.SqlConn) FriendRequestModel {
 // 只有状态仍与查询时一致，才能重新提交申请。
 func (m *customFriendRequestModel) Reopen(ctx context.Context, id, expectedStatus int64, message string) (bool, error) {
 	query := fmt.Sprintf(
-		"update %s set `message` = ?, `status` = 0 "+
-			"where `id` = ? and `status` = ?",
+		"update %s set message = $1, status = 0, updated_at=clock_timestamp() "+
+			"where id = $2 and status = $3",
 		m.table,
-	) //"update friend_request set `message` = ?, `status` = 0 where `id` = ? and `status` = ?"
+	) //"update friend_request set message = $1, status = 0, updated_at=clock_timestamp() where id = $2 and status = $3"
 	// 同意了但是删除了好友关系的可以再次提交好友申请，1，2
 	result, err := m.conn.ExecCtx(ctx, query, message, id, expectedStatus)
 	if err != nil {
@@ -63,13 +63,13 @@ func (m *customFriendRequestModel) Reopen(ctx context.Context, id, expectedStatu
 func (m *customFriendRequestModel) FindReceived(
 	ctx context.Context, userId, limit, offset int64) ([]*FriendRequest, error) {
 	//friendRequestRows,默认为表的全部字段
-	//select `id`,`from_user_id`,`to_user_id`,`message`,`status`,`created_at`,`updated_at`
-	//from `friend_request`
-	//where `to_user_id` = ?
-	//order by `updated_at` desc, `id` desc
+	//select id,from_user_id,to_user_id,message,status,created_at,updated_at
+	//from friend_request
+	//where to_user_id = ?
+	//order by updated_at desc, id desc
 	//limit ? offset ?
-	query := fmt.Sprintf("select %s from %s where `to_user_id` = ? "+
-		"order by `updated_at` desc, `id` desc limit ? offset ?",
+	query := fmt.Sprintf("select %s from %s where to_user_id = $1 "+
+		"order by updated_at desc, id desc limit $2 offset $3",
 		friendRequestRows, m.table)
 	list := make([]*FriendRequest, 0) //初始化为一个空的切片，避免返回nil，容量为0，长度为0
 	err := m.conn.QueryRowsCtx(ctx, &list, query, userId, limit, offset)
@@ -84,7 +84,7 @@ func (m *customFriendRequestModel) CountReceived(
 	ctx context.Context, userId int64,
 ) (int64, error) {
 	query := fmt.Sprintf(
-		"select count(*) from %s where `to_user_id` = ?",
+		"select count(*) from %s where to_user_id = $1",
 		m.table,
 	)
 
@@ -103,7 +103,7 @@ func (m *customFriendRequestModel) UpdatePendingStatus(
 	id, userId, status int64,
 ) (bool, error) {
 	query := fmt.Sprintf(
-		"update %s set `status` = ? where `id` = ? and `to_user_id` = ? and `status` = 0",
+		"update %s set status = $1, updated_at=clock_timestamp() where id = $2 and to_user_id = $3 and status = 0",
 		m.table,
 	)
 	if session == nil {

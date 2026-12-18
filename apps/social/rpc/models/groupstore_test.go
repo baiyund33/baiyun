@@ -44,7 +44,7 @@ func lockGroup(mock sqlmock.Sqlmock) {
 func TestGroupCreateUsesOneTransaction(t *testing.T) {
 	store, mock := groupDB(t)
 	mock.ExpectBegin()
-	mock.ExpectExec("insert into .*chat_group").WithArgs("学习群", int64(16), int64(0)).WillReturnResult(sqlmock.NewResult(9, 1))
+	mock.ExpectQuery("insert into .*chat_group.*returning id").WithArgs("学习群", int64(16), int64(0)).WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(9))
 	mock.ExpectExec("insert into .*group_member").WithArgs(int64(9), int64(16), int64(1), int64(9), int64(17), int64(0)).WillReturnResult(sqlmock.NewResult(2, 2))
 	mock.ExpectQuery("select .*chat_group.*limit 1").WithArgs(int64(9)).WillReturnRows(groupRow(16))
 	mock.ExpectCommit()
@@ -56,7 +56,7 @@ func TestGroupCreateUsesOneTransaction(t *testing.T) {
 func TestGroupCreateMemberFailureRollsBack(t *testing.T) {
 	store, mock := groupDB(t)
 	mock.ExpectBegin()
-	mock.ExpectExec("insert into .*chat_group").WillReturnResult(sqlmock.NewResult(9, 1))
+	mock.ExpectQuery("insert into .*chat_group.*returning id").WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(9))
 	mock.ExpectExec("insert into .*group_member").WillReturnError(errors.New("member failed"))
 	mock.ExpectRollback()
 	if _, err := store.Create(context.Background(), 16, "test", nil); err == nil {

@@ -11,7 +11,7 @@ import (
 	"baiyun/apps/social/rpc/internal/svc"
 	"baiyun/apps/social/rpc/social"
 
-	"github.com/go-sql-driver/mysql"
+	"baiyun/pkg/pgstore"
 	"github.com/zeromicro/go-zero/core/logx"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -103,7 +103,7 @@ func (l *ApplyFriendLogic) ApplyFriend(in *social.ApplyFriendRequest) (*social.A
 		return nil, status.Error(codes.Internal, "查询好友申请失败")
 	}
 	// 如果没有找到现有的好友申请，则创建一个新的好友申请。
-	result, err := model.Insert(l.ctx, &models.FriendRequest{
+	id, err := model.Insert(l.ctx, &models.FriendRequest{
 		FromUserId: fromID,
 		ToUserId:   toID,
 		Message:    message,
@@ -111,16 +111,10 @@ func (l *ApplyFriendLogic) ApplyFriend(in *social.ApplyFriendRequest) (*social.A
 	})
 
 	if err != nil {
-		var mysqlErr *mysql.MySQLError
-		if errors.As(err, &mysqlErr) && mysqlErr.Number == 1062 {
+		if pgstore.IsUniqueViolation(err) {
 			return nil, status.Error(codes.AlreadyExists, "好友申请记录已存在")
 		}
 		return nil, status.Error(codes.Internal, "发送好友申请失败")
-	}
-
-	id, err := result.LastInsertId()
-	if err != nil {
-		return nil, status.Error(codes.Internal, "获取好友申请记录ID失败")
 	}
 
 	return &social.ApplyFriendResponse{Id: id}, nil

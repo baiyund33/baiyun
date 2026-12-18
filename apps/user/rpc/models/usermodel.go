@@ -45,11 +45,11 @@ func (m *customUserModel) UpdateFields(
 	var args []any
 
 	if name != "" {
-		fields = append(fields, "`name` = ?")
+		fields = append(fields, fmt.Sprintf("name = $%d", len(args)+1))
 		args = append(args, name)
 	}
 	if phone != "" {
-		fields = append(fields, "`phone` = ?")
+		fields = append(fields, fmt.Sprintf("phone = $%d", len(args)+1))
 		args = append(args, phone)
 	}
 
@@ -60,8 +60,8 @@ func (m *customUserModel) UpdateFields(
 
 	args = append(args, id)
 	query := fmt.Sprintf(
-		"update %s set %s where `id` = ?",
-		m.table, strings.Join(fields, ", "),
+		"update %s set %s, updated_at=clock_timestamp() where id = $%d",
+		m.table, strings.Join(fields, ", "), len(args),
 	)
 	_, err := m.conn.ExecCtx(ctx, query, args...)
 	return err
@@ -76,12 +76,12 @@ func (m *customUserModel) FindByIDs(ctx context.Context, ids []int64) ([]*User, 
 	placeholders := make([]string, len(ids))
 	args := make([]any, len(ids))
 	for i, id := range ids {
-		placeholders[i] = "?"
+		placeholders[i] = fmt.Sprintf("$%d", i+1)
 		args[i] = id
 	}
 	// in 查询中使用占位符，避免 SQL 注入风险。不能传入切片直接作为参数，因为切片会被解析为单个参数，导致 SQL 语法错误。
 	query := fmt.Sprintf(
-		"select %s from %s where `id` in (%s)",
+		"select %s from %s where id in (%s)",
 		userRows, m.table, strings.Join(placeholders, ","),
 	)
 	err := m.conn.QueryRowsCtx(ctx, &records, query, args...)
@@ -93,7 +93,7 @@ func (m *customUserModel) FindByIDs(ctx context.Context, ids []int64) ([]*User, 
 }
 
 func (m *customUserModel) Delete(ctx context.Context, id int64) error {
-	query := fmt.Sprintf("delete from %s where `id` = ?", m.table)
+	query := fmt.Sprintf("delete from %s where id = $1", m.table)
 	result, err := m.conn.ExecCtx(ctx, query, id)
 	if err != nil {
 		return err

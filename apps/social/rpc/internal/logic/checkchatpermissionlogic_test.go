@@ -16,7 +16,7 @@ import (
 
 // Exercise the real model through RPC logic: exactly one SQL, including DB failure paths.
 func TestChatPermissionSingleSQL(t *testing.T) {
-	query := "select count(*) from friend f join friend r on r.user_id=f.friend_user_id and r.friend_user_id=f.user_id where f.user_id=? and f.friend_user_id in (?)"
+	query := "select count(*) from friend f join friend r on r.user_id=f.friend_user_id and r.friend_user_id=f.user_id where f.user_id=$1 and f.friend_user_id in ($2)"
 	for _, tc := range []struct {
 		name     string
 		count    int

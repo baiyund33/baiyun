@@ -265,3 +265,44 @@ func TestSharedLoaderPanicBecomesError(t *testing.T) {
 		t.Fatal("loader panic not contained", err)
 	}
 }
+
+func TestInvalidateBatchSplitsLargeNamespacesAndReturnsError(t *testing.T) {
+	c, server := testCache(t)
+	ctx := context.Background()
+
+	namespaces := make([]string, 0, 250)
+	for i := int64(1); i <= 250; i++ {
+		namespaces = append(namespaces, Friends(i))
+	}
+	// 先预热首尾两个用户的缓存。
+	calls := map[int64]int{}
+	for _, uid := range []int64{1, 250} {
+		_, err := Load(c, ctx, []string{Friends(uid)}, "batch", func(context.Context) (*payload, error) {
+			calls[uid]++
+			return &payload{Name: "v1"}, nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := c.InvalidateBatch(ctx, 100, namespaces); err != nil {
+		t.Fatal("InvalidateBatch failed:", err)
+	}
+	for _, uid := range []int64{1, 250} {
+		_, err := Load(c, ctx, []string{Friends(uid)}, "batch", func(context.Context) (*payload, error) {
+			calls[uid]++
+			return &payload{Name: "v2"}, nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if calls[uid] != 2 {
+			t.Fatalf("user %d was not invalidated by InvalidateBatch", uid)
+		}
+	}
+	// Redis 故障时必须向异步消费者返回 error。
+	server.Close()
+	if err := c.InvalidateBatch(ctx, 100, []string{Friends(1)}); err == nil {
+		t.Fatal("expected error from InvalidateBatch when Redis is down")
+	}
+}

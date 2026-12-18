@@ -192,3 +192,7 @@ go build -mod=readonly -o "$env:TEMP/baiyun-ws-loadtest.exe" ./tools/ws-loadtest
 ### 2026-10-22 Kafka消息协议兼容
 
 共享测量引擎已识别chat_publish_result并独立统计受理/未知/受理延迟，普通WS模式仍等待最终保存后继续，原acknowledged不是入队数。突发模式新增可选受理等待与全局在途上限、阶段/CLI/控制页V3；见[BURST.md](BURST.md)及[开发说明](../../docs/development/kafka-message-loadtest.md)。Kafka重放按同ID唯一计数，不代表数据库重复写入；真实历史核验和最终保存/实收缺口仍决定完整性。未执行真实Kafka负载或变更正式服务。
+
+## Linux后台持续模拟聊天
+
+入口 `simulate-chat.sh start/stop/status/logs`，常用环境变量在文件顶部，密码交互输入。默认100人、每人1秒，不设总时长；内部每3分钟生成报告并重新建连续跑，错误则停止。新版包直接解压至/data/sh后 `./simulate-chat.sh start`，结束用 `./simulate-chat.sh stop`。无需nohup或重部署。见[说明](../../docs/development/simulate-chat.md)。Linux后台信号与真实业务待服务器验证。

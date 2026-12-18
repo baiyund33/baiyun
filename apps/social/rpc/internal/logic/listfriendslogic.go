@@ -47,8 +47,13 @@ func (l *ListFriendsLogic) ListFriends(in *social.ListFriendsRequest) (*social.L
 	if page < 1 || pageSize < 1 || pageSize > 100 {
 		return nil, status.Error(codes.InvalidArgument, "页码必须大于0，每页数量为1到100")
 	}
-	// 姓名版本也参与缓存键，用户改昵称后不会继续命中旧列表。
-	return readcache.Load(l.svcCtx.ReadCache, l.ctx, []string{readcache.Friends(userId), readcache.Profiles},
+	// 启用 Kafka 资料事件定向失效时，只挂当前用户的 friends 版本，避免他人改名令全站缓存失效；
+	// 未启用时保留共享 profiles 版本，兼容旧部署。
+	namespaces := []string{readcache.Friends(userId), readcache.Profiles}
+	if l.svcCtx.ProfileEventsEnabled {
+		namespaces = []string{readcache.Friends(userId)}
+	}
+	return readcache.Load(l.svcCtx.ReadCache, l.ctx, namespaces,
 		fmt.Sprintf("friends:%d:page:%d:size:%d", userId, page, pageSize),
 		func(ctx context.Context) (*social.ListFriendsResponse, error) {
 			return l.loadFriends(ctx, userId, page, pageSize)

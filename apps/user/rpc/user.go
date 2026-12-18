@@ -11,6 +11,7 @@ import (
 
 	"github.com/zeromicro/go-zero/core/conf"
 	"github.com/zeromicro/go-zero/core/service"
+	"github.com/zeromicro/go-zero/core/stores/sqlx"
 	"github.com/zeromicro/go-zero/zrpc"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/reflection"
@@ -23,8 +24,18 @@ func main() {
 
 	var c config.Config
 	conf.MustLoad(*configFile, &c)
+	// 用户写入包含密码哈希，关闭逐条普通SQL成功日志。
+	sqlx.DisableStmtLog()
 	ctx := svc.NewServiceContext(c)
+	db, err := ctx.SQLConn.RawDB()
+	if err != nil {
+		panic(err)
+	}
+	defer db.Close()
 	defer ctx.ReadCache.Close()
+	if ctx.ProfileProducer != nil {
+		defer ctx.ProfileProducer.Close()
+	}
 
 	s := zrpc.MustNewServer(c.RpcServerConf, func(grpcServer *grpc.Server) {
 		user.RegisterUserServer(grpcServer, server.NewUserServer(ctx))

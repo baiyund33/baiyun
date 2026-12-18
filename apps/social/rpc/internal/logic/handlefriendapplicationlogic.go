@@ -63,7 +63,7 @@ func (l *HandleFriendApplicationLogic) HandleFriendApplication(in *social.Handle
 			return nil, status.Error(codes.Unavailable, "暂时无法安全更新好友关系，请稍后重试")
 		}
 	}
-	err = l.svcCtx.MysqlConn.TransactCtx(
+	err = l.svcCtx.SQLConn.TransactCtx(
 		l.ctx,
 		func(ctx context.Context, session sqlx.Session) error {
 			// 第一步：修改申请状态。

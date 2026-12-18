@@ -3,13 +3,12 @@ package logic
 import (
 	"baiyun/apps/user/rpc/models"
 	"context"
-	"errors"
 	"strings"
 
 	"baiyun/apps/user/rpc/internal/svc"
 	"baiyun/apps/user/rpc/user"
 
-	"github.com/go-sql-driver/mysql"
+	"baiyun/pkg/pgstore"
 	"github.com/zeromicro/go-zero/core/logx"
 	"golang.org/x/crypto/bcrypt"
 	"google.golang.org/grpc/codes"
@@ -55,22 +54,16 @@ func (l *RegisterLogic) Register(in *user.RegisterRequest) (*user.RegisterRespon
 		return nil, status.Error(codes.Internal, "密码处理失败")
 	}
 
-	u, err := l.svcCtx.UserModel.Insert(l.ctx, &models.User{
+	id, err := l.svcCtx.UserModel.Insert(l.ctx, &models.User{
 		Name:         Name,
 		Phone:        Phone,
 		PasswordHash: string(hash),
 	})
 	if err != nil {
-		var mysqlErr *mysql.MySQLError
-		if errors.As(err, &mysqlErr) && mysqlErr.Number == 1062 {
+		if pgstore.IsUniqueViolation(err) {
 			return nil, status.Error(codes.AlreadyExists, "手机号已注册")
 		}
 		return nil, status.Error(codes.Internal, "注册失败")
-	}
-
-	id, err := u.LastInsertId()
-	if err != nil {
-		return nil, err
 	}
 
 	return &user.RegisterResponse{

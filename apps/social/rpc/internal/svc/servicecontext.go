@@ -6,6 +6,8 @@ import (
 	"baiyun/apps/social/rpc/models"
 	"baiyun/apps/user/rpc/userclient"
 	"baiyun/pkg/chatdiag"
+	"baiyun/pkg/pgstore"
+	"baiyun/pkg/profileevent"
 	"baiyun/pkg/readcache"
 
 	"github.com/zeromicro/go-zero/core/stores/sqlx"
@@ -13,47 +15,55 @@ import (
 )
 
 type ServiceContext struct {
-	Diagnostics        *chatdiag.Collector
-	ReadCache          *readcache.Cache
-	PermissionCache    *permissioncache.Cache
-	Config             config.Config
-	MysqlConn          sqlx.SqlConn
-	FriendRequestModel models.FriendRequestModel
-	UserRpc            userclient.User
-	FriendModel        models.FriendModel
-	Groups             models.GroupStore
+	Diagnostics          *chatdiag.Collector
+	ReadCache            *readcache.Cache
+	PermissionCache      *permissioncache.Cache
+	ProfileConsumer      *profileevent.Consumer
+	ProfileEventsEnabled bool
+	Config               config.Config
+	SQLConn              sqlx.SqlConn
+	FriendRequestModel   models.FriendRequestModel
+	UserRpc              userclient.User
+	FriendModel          models.FriendModel
+	Groups               models.GroupStore
 }
 
 func NewServiceContext(c config.Config) *ServiceContext {
-	// database/sql将非正数解释为不限连接，配置错误时应拒绝启动。
-	if c.Mysql.MaxOpenConns <= 0 {
-		panic("Mysql.MaxOpenConns必须大于0")
-	}
 	cache, err := readcache.New(c.ReadCache)
 	if err != nil {
 		panic(err)
 	}
-	conn := sqlx.NewMysql(c.Mysql.DataSource)
-	db, err := conn.RawDB()
+	conn, err := pgstore.Open(c.Postgres, "BAIYUN_SOCIAL_POSTGRES_DSN")
 	if err != nil {
-		cache.Close()
+		_ = cache.Close()
 		panic(err)
 	}
-	// 使用模型和诊断共享的同一连接池；不改空闲数和连接生命周期。
-	db.SetMaxOpenConns(c.Mysql.MaxOpenConns)
 	permissions, err := permissioncache.New(c.PermissionCache)
 	if err != nil {
 		cache.Close()
 		panic(err)
 	}
+	friendModel := models.NewFriendModel(conn)
+	var invalidator profileevent.BatchInvalidator
+	if cache != nil {
+		invalidator = cache
+	}
+	profileConsumer, err := profileevent.NewConsumer(c.ProfileEvents, friendModel, invalidator)
+	if err != nil {
+		_ = permissions.Close()
+		_ = cache.Close()
+		panic(err)
+	}
 	return &ServiceContext{
-		ReadCache:          cache,
-		PermissionCache:    permissions,
-		Config:             c,
-		MysqlConn:          conn,
-		FriendRequestModel: models.NewFriendRequestModel(conn),
-		UserRpc:            userclient.NewUser(zrpc.MustNewClient(c.UserRpc)),
-		FriendModel:        models.NewFriendModel(conn),
-		Groups:             models.NewGroupStore(conn),
+		ReadCache:            cache,
+		PermissionCache:      permissions,
+		ProfileConsumer:      profileConsumer,
+		ProfileEventsEnabled: profileConsumer != nil,
+		Config:               c,
+		SQLConn:              conn,
+		FriendRequestModel:   models.NewFriendRequestModel(conn),
+		UserRpc:              userclient.NewUser(zrpc.MustNewClient(c.UserRpc)),
+		FriendModel:          friendModel,
+		Groups:               models.NewGroupStore(conn),
 	}
 }
