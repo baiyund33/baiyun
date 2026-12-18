@@ -1,0 +1,203 @@
+/* 商城、登录与站内消息共享材质。缺少滤镜支持时使用实色背景。 */
+:root,
+:host {
+  --glass-font: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --glass-ground: #eef2fa;
+  --glass-solid: #f9fbff;
+  --glass-tint: rgba(248, 251, 255, .77);
+  --glass-dense: rgba(248, 251, 255, .91);
+  --glass-fill: rgba(94, 115, 153, .095);
+  --glass-edge: rgba(82, 110, 154, .19);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, .92);
+  --glass-shadow: 0 12px 38px rgba(31, 53, 89, .085);
+  --glass-blue: #0065cf;
+  --glass-blue-hover: #0056b3;
+  --glass-blue-tint: #e6f1ff;
+  --glass-radius: 22px;
+}
+
+body.glass-ui {
+  background:
+    radial-gradient(ellipse at 12% 4%, #ddeaff 0, transparent 36rem),
+    radial-gradient(ellipse at 100% 24%, #e7e4fb 0, transparent 39rem),
+    var(--glass-ground);
+  background-attachment: fixed;
+  font-family: var(--glass-font);
+  min-height: 100dvh;
+  --obs-font: var(--glass-font);
+  --obs-cobalt: var(--glass-blue);
+  --obs-cobalt-hover: var(--glass-blue-hover);
+  --obs-cobalt-tint: var(--glass-blue-tint);
+  --obs-radius-sm: 12px;
+  --obs-radius-md: 17px;
+  --obs-radius-lg: var(--glass-radius);
+  --font-sans: var(--glass-font);
+  --font-display: var(--glass-font);
+  --color-blue: var(--glass-blue);
+  --color-blue-hover: var(--glass-blue-hover);
+}
+
+.glass-ui .skip-link {
+  position: fixed;
+  z-index: 100;
+  inset: 10px auto auto 10px;
+  transform: translateY(calc(-100% - 12px));
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--glass-blue);
+  color: white;
+}
+
+.glass-ui .skip-link:focus { transform: none; }
+.glass-ui :is(#market-content, #market-messages) { scroll-margin-top: 124px; }
+.glass-ui :is(button, a, input, textarea, select):focus-visible,
+:host :is(button, a, input, textarea, select):focus-visible {
+  outline: 2px solid var(--glass-blue);
+  outline-offset: 2px;
+}
+
+.glass-ui :is(button, a, input, textarea, select) {
+  touch-action: manipulation;
+}
+
+.glass-ui :is(.market-main button, .market-main a, .market-main input, .market-main select):focus-visible {
+  scroll-margin-block: 124px 12px;
+}
+
+.glass-ui :is(.market-banner-copy h2, .listings-heading h1, .auth-headline) { text-wrap: balance; }
+
+.glass-ui :is(.market-header, .listings, .personal-menu, .welcome-card, .popular-services,
+  .auth-panel-inner, dialog, .by-orders, .by-inquiry) {
+  background: var(--glass-solid);
+  border-color: var(--glass-edge);
+  box-shadow: var(--glass-highlight), var(--glass-shadow);
+}
+
+.glass-ui :is(.listings, .personal-menu, .welcome-card, .popular-services,
+  .market-banner, .auth-panel-inner, dialog) {
+  border-radius: var(--glass-radius);
+}
+
+.glass-ui :is(.listings, .personal-menu, .auth-panel-inner, dialog) {
+  border: 1px solid var(--glass-edge);
+}
+
+.glass-ui .bar-nav-wrap { background: transparent; }
+.glass-ui .market-showcase { background: transparent; gap: 10px; }
+.glass-ui .market-banner { box-shadow: var(--glass-shadow); }
+.glass-ui .market-banner-scrim { opacity: .9; }
+.glass-ui .welcome-card { border-left: 1px solid var(--glass-edge); }
+.glass-ui .welcome-heading { background: var(--glass-fill); }
+.glass-ui .welcome-actions button { justify-content: center; }
+.glass-ui .popular-services-head { border-color: var(--glass-edge); }
+.glass-ui .popular-services-head h2,
+.glass-ui .popular-services-head svg,
+.glass-ui .popular-services-list button { color: var(--obs-ink); }
+.glass-ui .popular-services-list button:hover {
+  background: var(--glass-blue-tint);
+  color: var(--glass-blue);
+}
+.glass-ui .account-card { box-shadow: var(--glass-highlight), 0 4px 15px #18365a0b; }
+
+.glass-ui :is(.header-search input, .filters, .filters input, .filters select,
+  .game-categories, .field-input, .tab-nav-bar, .editor-form :is(input, select, textarea),
+  dialog :is(input, select, textarea)) {
+  background: var(--glass-fill);
+  border-color: var(--glass-edge);
+  box-shadow: var(--glass-highlight);
+}
+
+.glass-ui :is(.login-btn, .account-pill, .publish-btn, .filter-submit, .filter-reset,
+  .mobile-filter-bar button, .card-action-btn, .consult-btn, .secondary-btn,
+  .detail-cta-row button, .promo button, .by-orders button, .by-inquiry button,
+  .glow-submit-btn, .field-input, .tab-nav-bar) {
+  border-radius: 999px;
+}
+
+.glass-ui :is(.primary, .publish-btn, .filter-submit, .glow-submit-btn) {
+  background: var(--glass-blue);
+  color: white;
+  box-shadow: 0 3px 10px #0065cf36, inset 0 1px 0 #ffffff40;
+}
+
+.glass-ui :is(.primary, .publish-btn, .filter-submit, .glow-submit-btn):hover:not(:disabled) {
+  background: var(--glass-blue-hover);
+  color: white;
+}
+
+.glass-ui dialog { overscroll-behavior: contain; }
+.glass-ui dialog::backdrop { background: #16254057; }
+.glass-ui .detail-layout { background: transparent; }
+.glass-ui .auth-shell { background: transparent; }
+.glass-ui .auth-stage {
+  background: radial-gradient(ellipse at 25% 32%, #dee9ff, transparent 70%), #e9edf8;
+}
+.glass-ui .auth-panel { background: transparent; }
+.glass-ui .auth-panel-inner { padding: clamp(20px, 4vw, 36px); }
+.glass-ui .tab-indicator { border-radius: 999px; box-shadow: var(--glass-highlight); }
+
+/* 消息组件在 Shadow DOM 内挂载，避免外层商城规则影响其布局。 */
+:host .desktop-workspace {
+  --surface-base: var(--glass-solid);
+  --surface-subtle: #edf2fa;
+  --border-subtle: var(--glass-edge);
+  --color-blue: var(--glass-blue);
+  --color-blue-hover: var(--glass-blue-hover);
+  --color-blue-tint: var(--glass-blue-tint);
+  --radius-sm: 12px;
+  --radius-md: 17px;
+  --font-sans: var(--glass-font);
+  background: linear-gradient(135deg, #e2ecfd, #f2f3fa 62%);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--glass-radius);
+  overflow: hidden;
+}
+:host .desktop-body { background: transparent; }
+:host .desktop-rail {
+  background: linear-gradient(160deg, #23364e, #161e30);
+  border-color: #ffffff26;
+}
+:host :is(.desktop-sidebar, .desktop-sidebar-header, .group-list, .modal-card, .desktop-search) {
+  background: var(--glass-solid);
+  border-color: var(--glass-edge);
+}
+:host :is(.chat-conversation, .group-list-item, .friend-select, .group-button, .modal-card) {
+  border-radius: 15px;
+}
+
+@supports (backdrop-filter: blur(1px)) {
+  .glass-ui .market-header {
+    background: var(--glass-tint);
+    backdrop-filter: saturate(155%) blur(20px);
+  }
+  .glass-ui :is(.listings, .personal-menu, .welcome-card, .popular-services, .auth-panel-inner) {
+    background: var(--glass-tint);
+  }
+  .glass-ui :is(dialog, .by-orders, .by-inquiry) {
+    background: var(--glass-dense);
+    backdrop-filter: saturate(145%) blur(18px);
+  }
+  :host :is(.desktop-sidebar, .desktop-sidebar-header, .group-list, .modal-card) {
+    background: var(--glass-dense);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass-ui :is(.market-header, .listings, .personal-menu, .welcome-card, .popular-services,
+    .auth-panel-inner, dialog, .by-orders, .by-inquiry),
+  :host :is(.desktop-sidebar, .desktop-sidebar-header, .group-list, .modal-card) {
+    background: var(--glass-solid);
+    backdrop-filter: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .glass-ui .auth-panel-inner { padding: 18px; }
+  .glass-ui :is(.market-header button, .mobile-filter-bar button, .card-action-btn, .filter-submit) {
+    min-height: 44px;
+  }
+  .glass-ui :is(#market-content, #market-messages, .listings) { scroll-margin-top: 190px; }
+  .glass-ui :is(.market-main button, .market-main a, .market-main input, .market-main select):focus-visible {
+    scroll-margin-top: 190px;
+  }
+}

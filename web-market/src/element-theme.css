@@ -1,0 +1,95 @@
+.market-ui {
+  --el-color-primary: var(--pine);
+  --el-color-primary-light-3: #377c62;
+  --el-color-primary-light-5: #609277;
+  --el-color-primary-light-7: #a8cbb8;
+  --el-color-primary-light-8: #c6e1d1;
+  --el-color-primary-light-9: #e5f2eb;
+  --el-color-primary-dark-2: var(--pine-dark);
+  --el-text-color-primary: var(--ink);
+  --el-text-color-regular: var(--ink);
+  --el-text-color-secondary: var(--muted);
+  --el-text-color-placeholder: #5b6a62;
+  --el-border-color: var(--line);
+  --el-border-color-light: #dce7df;
+  --el-fill-color-light: #eaf3ee;
+  --el-bg-color: var(--paper);
+  --el-border-radius-base: 10px;
+  --el-component-size: 44px;
+}
+
+.market-ui :is(.el-input__wrapper, .el-select__wrapper) {
+  min-height: 44px;
+  background-color: #f8fbf9;
+}
+
+.market-ui :is(.el-input__inner, .el-select__input) {
+  min-width: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+
+.market-ui .el-input__prefix svg { width: 17px; height: 17px; }
+.market-ui .header-search .el-input { flex: 1 1 auto; min-width: 0; }
+.market-ui .header-search .el-button { flex: 0 0 auto; }
+
+.market-ui .el-button {
+  border: 1px solid var(--el-button-border-color);
+  background-color: var(--el-button-bg-color);
+  color: var(--el-button-text-color);
+}
+.market-ui .el-button:is(:hover, :focus-visible):not(:disabled) {
+  border-color: var(--el-button-hover-border-color);
+  background-color: var(--el-button-hover-bg-color);
+  color: var(--el-button-hover-text-color);
+}
+.market-ui .el-button--primary { font-weight: 650; }
+.market-ui .el-button + .el-button { margin-left: 0; }
+.market-ui :is(.header-search, .editor-form) .el-button { min-height: 44px; }
+.market-ui .el-select-dropdown__item { white-space: nowrap; }
+.market-ui .card-status-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 7px;
+}
+.market-ui .el-tag--success {
+  --el-tag-text-color: #24543c;
+  --el-tag-bg-color: #e5f2e9;
+  --el-tag-border-color: #acd0ba;
+}
+.market-ui .el-tag--warning {
+  --el-tag-text-color: #69450e;
+  --el-tag-bg-color: #fbf0d6;
+  --el-tag-border-color: #e1c78a;
+}
+.market-ui .el-tag--danger { --el-tag-text-color: #91312b; }
+.market-ui .skeleton-cover {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  border-radius: 0;
+  background: #e2ece6;
+}
+.market-ui .skeleton-lines { display: grid; gap: 10px; padding: 14px; padding-bottom: 0; }
+.market-ui .skeleton-lines :last-child { width: 65%; }
+.market-ui .alert-banner { align-items: flex-start; }
+.market-ui .alert-banner .el-button { margin-top: 6px; }
+.market-ui .pager { flex-wrap: wrap; }
+.market-ui .pager button { padding-inline: 8px; }
+.market-ui .pager .el-pager li { min-width: 28px; }
+.market-ui .pager .el-pager li.is-active { color: white; }
+.market-ui .pager-num { color: var(--muted); font-size: 13px; }
+.market-ui .editor-form .el-textarea__inner { padding: 10px 12px; }
+.market-ui .editor-field { display: grid; gap: 4px; }
+.market-ui .promo .exchange .el-input { flex: 1 1 140px; min-width: 112px; }
+.market-ui .promo .el-alert { margin: 10px 0; }
+
+@media (max-width: 420px) {
+  .market-ui .pager .el-pagination { flex-wrap: wrap; gap: 4px; justify-content: center; }
+  .market-ui .pager-num { flex-basis: 100%; text-align: center; }
+}

@@ -65,13 +65,26 @@ export function useChat(session: UserSession) {
       return;
     }
     socketRef.current = socket;
-    socket.onopen = () => { if (!disposed) setStatus('connected'); };
+    socket.onopen = () => {
+      if (!disposed) {
+        setStatus('connected');
+        window.dispatchEvent(new Event('baiyun-connected'));
+      }
+    };
     socket.onmessage = event => {
       if (disposed) return;
       let value: unknown;
       try { value = JSON.parse(event.data); } catch { setError('收到无法识别的消息'); return; }
       if (typeof value !== 'object' || value === null) { setError('消息格式异常'); return; }
       const data = value as Record<string, unknown>;
+      if (data.type === 'order') {
+        window.dispatchEvent(new CustomEvent('baiyun-order', { detail: data }));
+        return;
+      }
+      if (data.type === 'inquiry') {
+        window.dispatchEvent(new CustomEvent('baiyun-inquiry', { detail: data }));
+        return;
+      }
       if (data.type === 'error' && typeof data.message === 'string') {
         setError(data.message);
         settle('failed', data.message);

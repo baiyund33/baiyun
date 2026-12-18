@@ -34,7 +34,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSuccess, onSwitchToRegis
       const res = await loginApi({ phone: cleanPhone, password });
       onSuccess(res);
     } catch (err: any) {
-      setErrorMsg(err.message || '登录失败，请检查账号密码');
+      setErrorMsg(err.message || '登录失败，请检查手机号和密码');
     } finally {
       setLoading(false);
     }
@@ -43,18 +43,17 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSuccess, onSwitchToRegis
   return (
     <form className="auth-form-card" onSubmit={handleSubmit} noValidate>
       <div className="form-header">
-        <h2 className="form-title">账号登录</h2>
-        <p className="form-subtitle">欢迎进入白云云端服务体系</p>
+        <h2 className="form-title">登录账号</h2>
+        <p className="form-subtitle">使用手机号和密码进入工作台</p>
       </div>
 
       {errorMsg && (
-        <div className="form-alert error-alert animate-shake">
+        <div className="form-alert error-alert animate-shake" role="alert">
           <span className="alert-dot" />
           <span>{errorMsg}</span>
         </div>
       )}
 
-      {/* 手机号输入框 */}
       <div className="form-field">
         <label className="field-label" htmlFor="login-phone">
           手机号
@@ -76,10 +75,9 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSuccess, onSwitchToRegis
         </div>
       </div>
 
-      {/* 密码输入框 */}
       <div className="form-field">
         <label className="field-label" htmlFor="login-password">
-          登录密码
+          密码
         </label>
         <div className="input-wrapper">
           <span className="input-icon">
@@ -99,7 +97,6 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSuccess, onSwitchToRegis
             type="button"
             className="password-toggle-btn"
             onClick={() => setShowPassword(!showPassword)}
-            tabIndex={-1}
             aria-label={showPassword ? '隐藏密码' : '显示密码'}
           >
             {showPassword ? <EyeCloseIcon /> : <EyeOpenIcon />}
@@ -107,23 +104,21 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSuccess, onSwitchToRegis
         </div>
       </div>
 
-      {/* 提交按钮 */}
       <button type="submit" className="glow-submit-btn" disabled={loading}>
         {loading ? (
           <span className="btn-content-loading">
-            <SpinnerSvg size={18} />
-            <span>正在验证并登录...</span>
+            <SpinnerSvg size={17} />
+            <span>正在登录…</span>
           </span>
         ) : (
-          <span>登 录</span>
+          <span>登录</span>
         )}
       </button>
 
-      {/* 底部跳转 */}
       <div className="form-switch-prompt">
-        <span>尚未注册账号？</span>
+        <span>还没有账号？</span>
         <button type="button" className="switch-text-btn" onClick={onSwitchToRegister}>
-          免费注册新账户
+          注册新账号
         </button>
       </div>
     </form>

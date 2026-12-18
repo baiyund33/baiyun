@@ -4,9 +4,9 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc && vite build",
-    "preview": "vite preview"
+    "dev": "npm run dev --prefix ../web-market",
+    "build": "tsc && npm run build --prefix ../web-market",
+    "preview": "npm run preview --prefix ../web-market"
   },
   "dependencies": {
     "react": "^18.3.1",

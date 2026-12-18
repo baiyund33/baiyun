@@ -1,0 +1,133 @@
+/* ==========================================================================
+   白云 (Baiyun) Design Tokens
+   Gallery-grade crisp surfaces + coordinated 5-pigment functional palette
+   ========================================================================== */
+
+:root {
+  /* 1. Surfaces & Structural Ink */
+  --surface-base: #ffffff;
+  --surface-subtle: #f6f7f9;
+  --surface-muted: #eef0f4;
+  --surface-hover: #f1f3f7;
+
+  --rail-bg: #141519;
+  --rail-surface: #202229;
+  --rail-border: #272a33;
+  --rail-ink: #9ca2b0;
+  --rail-ink-active: #ffffff;
+
+  --ink-primary: #141519;
+  --ink-secondary: #4c515e;
+  --ink-muted: #686e7c;
+  --ink-placeholder: #727887;
+
+  --border-subtle: #e8eaef;
+  --border-default: #d6dae3;
+  --border-strong: #b6bdc9;
+
+  /* 2. Coordinated 5-Pigment Functional Palette (zero neon, WCAG-calibrated) */
+  --color-blue: #1a56db;
+  --color-blue-hover: #1446b8;
+  --color-blue-tint: #eef3fe;
+  --color-blue-border: #c5d6fa;
+  --color-blue-ring: rgba(26, 86, 219, 0.16);
+
+  --color-jade: #0e825a;
+  --color-jade-hover: #0a6b4a;
+  --color-jade-tint: #ebf7f2;
+  --color-jade-border: #b8e3d2;
+
+  --color-ochre: #c27210;
+  --color-ochre-tint: #fef6ea;
+  --color-ochre-border: #f0d3a6;
+
+  --color-vermilion: #d13d36;
+  --color-vermilion-hover: #b22f29;
+  --color-vermilion-tint: #fdf0ef;
+  --color-vermilion-border: #f4c4c1;
+
+  --color-plum: #5b48c4;
+  --color-plum-tint: #f2f0fc;
+  --color-plum-border: #d5cef6;
+
+  /* 3. Radii (disciplined hierarchy: 10-16px cards, pills for controls/CTAs) */
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-pill: 9999px;
+
+  /* 4. Elevation (used sparingly for popovers/modals, never double border+shadow) */
+  --shadow-popover: 0 12px 32px rgba(20, 21, 25, 0.08), 0 2px 6px rgba(20, 21, 25, 0.04);
+  --shadow-toast: 0 10px 28px rgba(20, 21, 25, 0.16);
+
+  /* 5. Typography */
+  --font-display: "Outfit", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC",
+    "Microsoft YaHei", sans-serif;
+  --font-sans: "Outfit", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC",
+    "Microsoft YaHei", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-sans);
+  color: var(--ink-primary);
+  background: var(--surface-base);
+  caret-color: var(--color-blue);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: #dce7fd;
+  color: var(--ink-primary);
+}
+
+a {
+  text-underline-offset: 3px;
+}
+
+/* Scrollbar crafted to match neutral paper */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #d3d7e0;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #adb4c4;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-blue);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
