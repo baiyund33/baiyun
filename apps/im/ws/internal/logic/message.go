@@ -17,11 +17,17 @@ func ValidateSendMessage(userID int64, req *types.SendMessageRequest) error {
 		return errors.New("消息不能为空")
 	}
 
-	if req.GroupID < 0 || req.ToUserID < 0 || (req.GroupID > 0 && req.ToUserID != 0) {
-		return errors.New("必须且只能指定一个聊天目标")
+	targets := 0
+	for _, id := range []int64{req.GroupID, req.ToUserID, req.InquiryID, req.InquiryAccountID} {
+		if id < 0 {
+			return errors.New("聊天目标无效")
+		}
+		if id > 0 {
+			targets++
+		}
 	}
-	if req.GroupID == 0 && req.ToUserID <= 0 {
-		return errors.New("接收用户ID必须大于0")
+	if targets != 1 {
+		return errors.New("必须且只能指定一个聊天目标")
 	}
 
 	if req.GroupID == 0 && req.ToUserID == userID {

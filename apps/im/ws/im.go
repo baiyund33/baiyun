@@ -44,6 +44,8 @@ func main() {
 		"kafka_mongo_save_batch",
 		"mongo_pool_checkout", "mongo_command_insert")
 	ctx := svc.NewServiceContext(c, diagnostics)
+	stopOrders := ctx.StartOrders(os.Getenv("BAIYUN_IM_TRADE_DSN"))
+	defer stopOrders()
 	if c.Kafka.Enabled {
 		fmt.Printf("Kafka Mongo batch: size=%d wait=%dms\n", c.Kafka.MongoBatchSize, c.Kafka.MongoBatchWaitMs)
 	}

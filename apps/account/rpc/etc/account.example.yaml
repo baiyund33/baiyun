@@ -1,0 +1,7 @@
+Name: account.rpc
+ListenOn: 127.0.0.1:8083
+Postgres:
+  MaxOpenConns: 16
+UserRpc:
+  Endpoints:
+    - 127.0.0.1:8080

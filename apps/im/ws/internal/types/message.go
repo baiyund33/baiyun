@@ -2,12 +2,14 @@ package types
 
 // SendMessageRequest 是客户端发送给服务器的消息。表示通过WebSocket传输的消息
 // 浏览器发给服务器的消息
-// 这里只需要告诉服务器“发给谁、发什么”。
+// 普通单聊、群聊、商品发起、咨询回复四种目标互斥。
 // 发送人ID从握手时验证的身份取得，不让浏览器自行填写。
 type SendMessageRequest struct {
-	GroupID  int64  `json:"groupId,omitempty"` // 群消息目标；与ToUserID只能填写一个。
-	ToUserID int64  `json:"toUserId"`          //接收者的id
-	Content  string `json:"content"`           //聊天正文
+	InquiryAccountID int64  `json:"inquiryAccountId,omitempty"` // 买家从商品发起
+	InquiryID        int64  `json:"inquiryId,omitempty"`        // 会话成员回复
+	GroupID          int64  `json:"groupId,omitempty"`          // 群消息目标；与ToUserID只能填写一个。
+	ToUserID         int64  `json:"toUserId"`                   //接收者的id
+	Content          string `json:"content"`                    //聊天正文
 }
 
 // ChatMessage 是服务器生成发送给接收方的消息。

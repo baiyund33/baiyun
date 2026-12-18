@@ -50,7 +50,7 @@ func wsConnectHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 	// r *http.Request（读输入）：代表客户端发来的请求。用于获取请求路径、Method、URL 参数、Header、请求体 Body 等。
 	return func(w http.ResponseWriter, r *http.Request) {
 		// ③建立连接前验证登录身份。 调用身份验证
-		userID, err := authenticateWS(
+		userID, expires, err := authenticateWS(
 			r,
 			svcCtx.Config.Auth.AccessSecret,
 		)
@@ -90,6 +90,9 @@ func wsConnectHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 		}
 		// 内层处理函数退出时关闭连接，不是执行到这里立即关闭。
 		defer conn.Close()
+		// 长连接也必须在签名令牌到期时停止接收和发送。
+		expiry := time.AfterFunc(time.Until(expires), func() { _ = conn.Close() })
+		defer expiry.Stop()
 
 		// ⑥ 包装并登记连接
 		// 只有请求匹配 GET /ws，并通过鉴权和 WebSocket 握手检查，才会升级并登记。
@@ -97,10 +100,15 @@ func wsConnectHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 		client := connection.NewClient(conn)
 
 		// 握手成功后，将连接登记到当前用户的连接集合。
-		svcCtx.Connections.Add(userID, client)
+		registry := svcCtx.Connections
+		inquiryScope := r.URL.Query().Get("scope") == "inquiry"
+		if inquiryScope {
+			registry = svcCtx.InquiryConnections
+		}
+		registry.Add(userID, client)
 
 		// 当前请求处理结束时，移除这条连接的登记。
-		defer svcCtx.Connections.Remove(userID, client)
+		defer registry.Remove(userID, client)
 
 		// 限制单条消息大小，最多64 KiB。
 		conn.SetReadLimit(64 * 1024)
@@ -176,7 +184,7 @@ func wsConnectHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 						time.Now().Add(3*time.Second),
 					)
 				}
-				// WriteControl：发送关闭通知；真正释放连接由后面的 return 触发 defer conn.Close() 完成
+				// WriteControl：发送关闭通知；真正释放连接由后面的 return 触发 defer conn.Close()
 				return
 			}
 
@@ -199,7 +207,16 @@ func wsConnectHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 				}
 				continue
 			}
-			// 执行之前的发送业务,  SendChatMessage内部完成校验 → 检查好友权限 → 保存 → 推送给18
+			// 咨询专用连接只能向商品或咨询会话发送。
+			if inquiryScope && req.InquiryAccountID == 0 && req.InquiryID == 0 {
+				if err := sendWSError(client, "咨询窗口不能发送普通消息"); err != nil {
+					return
+				}
+				continue
+			}
+			if !time.Now().Before(expires) {
+				return
+			}
 			data, err := l.SendChatMessage(userID, &req)
 			if err != nil {
 				if err := sendWSError(client, err.Error()); err != nil {

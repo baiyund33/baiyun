@@ -10,6 +10,10 @@ AllowedOrigins:
   - "http://localhost:3000"
 
 
+# 同时启用普通 IM 和商品咨询时，取消下方注释并配置真实私网地址。
+# AccountRpc:
+#   Endpoints: ["127.0.0.1:8083"]
+# InquiryOnly: false
 SocialRpc:
   Etcd:
     Hosts:

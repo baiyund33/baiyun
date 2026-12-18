@@ -20,13 +20,15 @@ type Config struct {
 	//AllowedOrigins：限制哪些浏览器页面可以连接。
 	AllowedOrigins []string
 
-	SocialRpc zrpc.RpcClientConf
+	SocialRpc   zrpc.RpcClientConf
+	AccountRpc  zrpc.RpcClientConf `json:",optional"`
+	InquiryOnly bool               `json:",default=false"`
 
 	// MongoDB 消息存储配置。
 	Mongo struct {
 		Url string
 		Db  string
-	}
+	} `json:",optional"`
 
 	Kafka KafkaConfig `json:",optional"`
 }

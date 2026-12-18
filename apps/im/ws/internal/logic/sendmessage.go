@@ -20,7 +20,13 @@ func (l *WsConnectLogic) SendChatMessage(
 	if err := ValidateSendMessage(fromID, req); err != nil {
 		return nil, err
 	}
+	if req.InquiryID > 0 || req.InquiryAccountID > 0 {
+		return l.sendInquiry(fromID, req)
+	}
 	if req.GroupID > 0 {
+		if l.svcCtx.Config.InquiryOnly {
+			return nil, errors.New("当前服务仅支持商品咨询")
+		}
 		return l.SendGroupMessage(fromID, req)
 	}
 	// 通过社交RPC检查聊天权限。
@@ -28,6 +34,9 @@ func (l *WsConnectLogic) SendChatMessage(
 		return nil, err
 	}
 
+	if l.svcCtx.Config.InquiryOnly {
+		return nil, errors.New("当前服务仅支持商品咨询")
+	}
 	if l.svcCtx.Config.Kafka.Enabled {
 		return l.publishChatMessage(fromID, req)
 	}

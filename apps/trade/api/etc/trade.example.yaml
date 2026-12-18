@@ -1,0 +1,8 @@
+Name: trade-api
+Host: 127.0.0.1
+Port: 8894
+MaxBytes: 8192
+Middlewares:
+  Log: false
+TradeRpc:
+  Endpoints: ["127.0.0.1:8085"]

@@ -1,0 +1,146 @@
+syntax = "v1"
+
+type (
+	Draft {
+		Name              string   `json:"name"`
+		DiscountType      int32    `json:"discountType"`
+		ThresholdAmount   int64    `json:"thresholdAmount,optional"`
+		DiscountValue     int64    `json:"discountValue"`
+		MaxDiscountAmount int64    `json:"maxDiscountAmount,optional"`
+		TotalNum          int32    `json:"totalNum"`
+		UserLimit         int32    `json:"userLimit"`
+		ObtainWay         int32    `json:"obtainWay"`
+		Scopes            []string `json:"scopes,optional"`
+	}
+	EditReq {
+		Id int64 `path:"id"`
+		Draft
+	}
+	IdReq {
+		Id int64 `path:"id"`
+	}
+	Result {
+		Id int64 `json:"id"`
+	}
+	IssueReq {
+		Id             int64 `json:"id"`
+		IssueBeginTime int64 `json:"issueBeginTime,optional"`
+		IssueEndTime   int64 `json:"issueEndTime"`
+		TermDays       int32 `json:"termDays,optional"`
+		TermBeginTime  int64 `json:"termBeginTime,optional"`
+		TermEndTime    int64 `json:"termEndTime,optional"`
+	}
+	PageReq {
+		PageNo   int32 `form:"pageNo,default=1"`
+		PageSize int32 `form:"pageSize,default=20"`
+		CouponId int64 `form:"couponId,optional"`
+	}
+	Coupon {
+		Id                int64    `json:"id"`
+		Name              string   `json:"name"`
+		DiscountType      int32    `json:"discountType"`
+		ThresholdAmount   int64    `json:"thresholdAmount"`
+		DiscountValue     int64    `json:"discountValue"`
+		MaxDiscountAmount int64    `json:"maxDiscountAmount"`
+		TotalNum          int32    `json:"totalNum"`
+		UserLimit         int32    `json:"userLimit"`
+		ObtainWay         int32    `json:"obtainWay"`
+		Scopes            []string `json:"scopes"`
+		IssueBeginTime    int64    `json:"issueBeginTime"`
+		IssueEndTime      int64    `json:"issueEndTime"`
+		TermDays          int32    `json:"termDays"`
+		TermBeginTime     int64    `json:"termBeginTime"`
+		TermEndTime       int64    `json:"termEndTime"`
+		Status            int32    `json:"status"`
+		IssueNum          int32    `json:"issueNum"`
+		Claimed           int32    `json:"claimed"`
+		UserCouponId      int64    `json:"userCouponId"`
+		ValidFrom         int64    `json:"validFrom"`
+		ValidUntil        int64    `json:"validUntil"`
+		UseStatus         int32    `json:"useStatus"`
+	}
+	CouponPage {
+		List  []Coupon `json:"list"`
+		Total int64    `json:"total"`
+		Admin bool     `json:"admin"`
+	}
+	ExchangeReq {
+		Code string `json:"code"`
+	}
+	Code {
+		Serial   int32  `json:"serial"`
+		Code     string `json:"code"`
+		Redeemed bool   `json:"redeemed"`
+	}
+	CodePage {
+		List  []Code `json:"list"`
+		Total int64  `json:"total"`
+	}
+	QuoteReq {
+		AccountId     int64   `json:"accountId"`
+		UserCouponIds []int64 `json:"userCouponIds,optional"`
+	}
+	Plan {
+		AccountId     int64    `json:"accountId"`
+		OriginalFen   int64    `json:"originalFen"`
+		DiscountFen   int64    `json:"discountFen"`
+		PayableFen    int64    `json:"payableFen"`
+		UserCouponIds []int64  `json:"userCouponIds"`
+		Names         []string `json:"names"`
+	}
+	QuoteResp {
+		Best    Plan   `json:"best"`
+		Options []Plan `json:"options"`
+	}
+)
+
+@server (
+	jwt: Auth
+)
+service promotion {
+	@handler createCoupon
+	post /api/coupons (Draft) returns (Result)
+
+	@handler editCoupon
+	put /api/coupons/:id (EditReq) returns (Result)
+
+	@handler deleteCoupon
+	delete /api/coupons/:id (IdReq) returns (Result)
+
+	@handler couponDetail
+	get /api/coupons/:id (IdReq) returns (Coupon)
+
+	@handler adminPage
+	get /api/coupons/page (PageReq) returns (CouponPage)
+
+	@handler issue
+	put /api/coupons/issue (IssueReq) returns (Result)
+
+	@handler pause
+	put /api/coupons/:id/pause (IdReq) returns (Result)
+
+	@handler center
+	get /api/coupons/list (PageReq) returns (CouponPage)
+
+	@handler codes
+	get /api/codes/page (PageReq) returns (CodePage)
+
+	@handler receive
+	post /api/user-coupons/:id/receive (IdReq) returns (Result)
+
+	@handler exchange
+	post /api/user-coupons/exchange (ExchangeReq) returns (Result)
+
+	@handler checkCode
+	post /api/user-coupons/check (ExchangeReq) returns (Result)
+
+	@handler wallet
+	get /api/user-coupons/page (PageReq) returns (CouponPage)
+
+	@handler available
+	post /api/user-coupons/available (QuoteReq) returns (QuoteResp)
+
+	@handler discount
+	post /api/user-coupons/discount (QuoteReq) returns (QuoteResp)
+}
+

@@ -1,0 +1,7 @@
+Name: trade.rpc
+ListenOn: 127.0.0.1:8085
+PaySeconds: 900
+Postgres:
+  MaxOpenConns: 24
+UserRpc:
+  Endpoints: ["127.0.0.1:8080"]
