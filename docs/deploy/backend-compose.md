@@ -1,5 +1,11 @@
 # 七个后端服务的 Compose 部署
 
+> 黑曜已上线。生产操作以 [HY-09 发布与回退](heiyao-hy09.md) 为准，重建 im-ws 需加载组合配置。
+
+> 2026-12-05：当前用户和社交RPC已改为PostgreSQL。旧MySQL连接/直接两RPC发布步骤不能用于本次切换；先按[PostgreSQL迁移](postgresql.md)完成停写、备份、保留ID的数据导入、配置及缓存代际切换，再发布。
+
+当前工作区的部署入口见 [2026-11-28 后端发布与资料事件启用](#2026-11-28-后端发布与资料事件启用)。
+
 2026-10-21 P10-37：权限校验改用一次双向关系SQL，诊断指标改为friend_sql_mutual；本轮仅构建并up social-rpc即可，保持上一轮Compose/网络/.env开关/正式YAML，不需数据库迁移。真实性能待同参数复测。[变更与命令](../development/chat-path-diagnostics.md#p10-37双向好友权限合并为一次sql)。
 
 2026-10-21 P10-35：基于用户补齐网络的最新根Compose重新加入两个诊断变量；保留user-rpc/social-rpc/im-rpc/im-ws的default+db-shared，以及顶层external baiyun_shared。静态解析和结构对照通过，仅新增social-rpc/im-ws两条环境变量。上传后仍需服务器config校验和up应用；Mongo/MySQL/Redis所属Compose需自行持久化同一共享网络，不能依靠本业务Compose替它们接网。
@@ -101,3 +107,117 @@ docker compose logs --tail=100 social-rpc social-api im-rpc im-api im-ws
 ## 2026-10-22 Kafka代码与工具发布范围
 
 Kafka相关Go后端修改尚未部署时，上传apps/im/ws、apps/im/models和go.mod/go.sum，保留服务器正式YAML/.env；先维持Kafka.Enabled=false，在/data/baiyun执行docker compose up -d --no-deps --build im-ws并查看该服务日志。Dockerfile按包构建，包含新增主包consumer_runtime.go；仅restart不会编译源码。原基础Kafka/数据库不因本次代码重复创建。tools/ws-loadtest是独立工具，Python默认临时构建，无需为工具重建业务服务；公网前端另行npm build并发布静态文件。代理本轮未上传/部署/重启或开启开关，后续配置与真实小流量验证待用户。详见[Kafka消息压测V3](../development/kafka-message-loadtest.md)。
+
+## 2026-11-28 后端发布与资料事件启用
+
+本次核对以 Windows 工作区为发布源。本机 `HEAD` 和本地 `origin/master` 跟踪引用均为 `a79a61e`。用户和社交 RPC、共享读缓存、Compose 的修改尚未提交，`pkg/profileevent/` 也尚未纳入 Git。从这个提交拉取或导出会缺少新版。已有后端与该提交的业务版本一致时，重建 `user-rpc`、`social-rpc` 即可。线上版本落后或新装后端时，按本节的七服务命令部署。现有站点继续从同源访问 `/api/user/`、`/api/social/`、`/api/im/` 和 `/ws`，分别经 Nginx 转发到宿主机 8888、8889、8891、8890。详见 [Nginx 站点](nginx.md)。
+
+### 准备发布包和服务器配置
+
+如本机已安装 Go，可先在项目根目录执行 `go test ./pkg/profileevent ./pkg/readcache ./apps/user/rpc/... ./apps/social/rpc/...`。工作区打包在 Windows PowerShell 执行。
+
+```powershell
+Set-Location E:\code\baiyun
+tar.exe -czf "$env:TEMP\baiyun-backend-20261128.tar.gz" --exclude='*/etc' apps pkg go.mod go.sum .dockerignore docker-compose.yml
+tar.exe -tzf "$env:TEMP\baiyun-backend-20261128.tar.gz"
+```
+
+上传到服务器 `/tmp/baiyun-backend-20261128.tar.gz`。已有部署先在原 Compose 项目目录备份配置和当前运行镜像。下面的路径与镜像名沿用仓库部署方案，新装后端可以跳过旧版本备份。
+
+```bash
+cd /data/baiyun
+cp -p docker-compose.yml docker-compose.before-20261128.yml
+if [ -f .env ]; then cp -p .env .env.before-20261128; fi
+docker image tag "$(docker inspect -f '{{.Image}}' user-rpc)" baiyun-user-rpc:before-20261128
+docker image tag "$(docker inspect -f '{{.Image}}' social-rpc)" baiyun-social-rpc:before-20261128
+```
+
+如果服务器 Compose 有自定义配置，先把发布包解到临时目录，合并两个 RPC 的 `BAIYUN_PROFILE_EVENTS_*` 环境变量，再同步源码。服务器沿用自己的 `.env` 和七份正式 YAML。新装时另行参考七份 `etc/*.example.yaml` 填写正式配置，先准备业务库及用户、好友、群表，复用可达的 MySQL、MongoDB 和配置中实际使用的 etcd。Redis 按已启用的缓存需要接入。若依赖用容器服务名访问，确认相应容器加入 `baiyun_shared`。使用相同 JWT 密钥签发和校验，WS 的 `AllowedOrigins` 填实际 HTTPS 来源。
+
+```bash
+cd /data/baiyun
+tar -xzf /tmp/baiyun-backend-20261128.tar.gz --exclude=docker-compose.yml
+```
+
+服务器 Compose 沿用仓库版本时，执行以下命令替换 Compose。已经合并服务器自定义配置时，直接运行后面的检查。
+
+```bash
+tar -xzf /tmp/baiyun-backend-20261128.tar.gz docker-compose.yml
+```
+
+```bash
+docker network inspect baiyun_shared >/dev/null
+docker compose config --quiet
+```
+
+### 先部署代码
+
+在服务器 `.env` 设 `BAIYUN_PROFILE_EVENTS_ENABLED=false`，同时确认当前 shell 或部署系统没有导出同名变量盖过 `.env`。两个 RPC 会沿用原 `profiles` 缓存失效机制，这一步可以沿用原 MySQL 索引和聊天 Kafka 配置。
+
+```bash
+docker compose build user-rpc social-rpc
+docker compose up -d --no-deps --no-build user-rpc social-rpc
+docker compose ps
+docker compose logs --since=5m --tail=100 user-rpc social-rpc
+```
+
+新装或线上来源不能与本机基线对应时，依赖及七份正式配置就绪后，在原项目目录执行 `docker compose build`，再执行 `docker compose up -d --no-build`。已有部署若选择全量替换，先保留七个旧镜像，IM WS 重建会使客户端重连。
+
+```bash
+curl -fsS -H 'Content-Type: application/json' -d '{"name":"deploy-check"}' \
+  http://127.0.0.1:8888/api/user/ping
+curl -fsS -H 'Content-Type: application/json' -d '{"name":"deploy-check"}' \
+  https://im.heiyao.icu/api/user/ping
+```
+
+预期响应 `{"message":"hello, deploy-check"}`。浏览器用测试账号登录，查看好友与聊天历史，确认 `/ws` 握手 HTTP 101，再互发一条消息。`502` 时检查 Nginx upstream 和后端监听，`401` 时检查登录态与 JWT 配置，WS `403` 时检查浏览器 Origin 和服务白名单。
+
+### 启用 Kafka 资料事件
+
+启用后，`user-rpc` 在成功改昵称或删除账号后发布资料事件，`social-rpc` 根据反向好友关系刷新受影响的 Redis 好友列表。两端需同时切换。关闭读缓存时消费者不会执行缓存失效。若发布或消费故障，旧昵称可能保留到缓存 TTL，默认 60 秒。聊天消息继续使用其独立的 IM WS `Kafka` 配置。资料事件客户端当前通过普通 TCP 连接 Broker，启用前确认与现有 Kafka 监听兼容。
+
+在 `social-rpc` 实际使用的 MySQL 库中执行 `SHOW INDEX FROM friend WHERE Key_name = 'idx_friend_user';`。若不存在该索引，先在低峰期执行以下 SQL，并再次检查字段顺序。现有表中的索引需单独添加，建表脚本适用于新表。参考 [MySQL InnoDB 索引 DDL](https://dev.mysql.com/doc/refman/8.0/en/innodb-online-ddl-operations.html)。
+
+```sql
+ALTER TABLE friend ADD INDEX idx_friend_user (friend_user_id, user_id);
+```
+
+沿用 [单节点 Kafka 部署](kafka.md) 中的容器和脚本路径，先创建并核对主题。一个分区足以开始小流量验证，副本数 1 对应文档中的单节点环境。确认 `user-rpc`、`social-rpc` 和 Broker 同在 `baiyun_shared`，且 Broker 广播地址对两容器可达。
+
+```bash
+docker exec kafka /opt/bitnami/kafka/bin/kafka-topics.sh \
+  --bootstrap-server kafka:9092 --create --if-not-exists \
+  --topic baiyun.user.profile_events.v1 --partitions 1 --replication-factor 1
+docker exec kafka /opt/bitnami/kafka/bin/kafka-topics.sh \
+  --bootstrap-server kafka:9092 --describe --topic baiyun.user.profile_events.v1
+```
+
+在原 `.env` 更新三个资料事件变量，确认现用 `BAIYUN_READ_CACHE_ENABLED=true` 及 Redis 地址、认证有效。此前未启用读缓存时，先按 [Redis 部署](redis.md) 验证再切换。
+
+```dotenv
+BAIYUN_PROFILE_EVENTS_ENABLED=true
+BAIYUN_PROFILE_EVENTS_BROKERS=kafka:9092
+BAIYUN_PROFILE_EVENTS_TOPIC=baiyun.user.profile_events.v1
+```
+
+```bash
+docker compose config --quiet
+docker compose up -d --no-deps --no-build user-rpc social-rpc
+docker compose logs --since=5m --tail=100 user-rpc social-rpc
+docker exec kafka /opt/bitnami/kafka/bin/kafka-consumer-groups.sh \
+  --bootstrap-server kafka:9092 --describe --group baiyun-social-profile-cache-invalidator-v1
+```
+
+用测试账号先打开好友列表形成缓存，再用其好友账号改昵称，刷新列表，检查能在 TTL 到期前看到新昵称。核对 `social-rpc` 日志显示资料消费者启用，消费位点推进且积压回落，无发布失败或缓存失效重试。已启用两端若需回退功能，在 `.env` 恢复 `BAIYUN_PROFILE_EVENTS_ENABLED=false` 并重新执行同一条 `docker compose up`。
+
+### 回退镜像
+
+回退两个 RPC 时恢复上一步备份的 Compose 和 `.env`，并使用发布前记录的镜像。如果本次连同其他五个服务发布，按所备份镜像和原配置一并回退。资料事件索引可保留，数据库和 Kafka 数据卷沿用原有数据。
+
+```bash
+docker image tag baiyun-user-rpc:before-20261128 baiyun-user-rpc:1.0.0
+docker image tag baiyun-social-rpc:before-20261128 baiyun-social-rpc:1.0.0
+docker compose up -d --no-deps --no-build --pull never --force-recreate user-rpc social-rpc
+```
+
+本次完成源码、归档内容和 Compose YAML 的静态核对。镜像构建、容器启动、服务器 Nginx 配置和业务验收待实际执行。Compose 构建与重建参数见 [Docker Compose 发布文档](https://docs.docker.com/compose/how-tos/production/)。

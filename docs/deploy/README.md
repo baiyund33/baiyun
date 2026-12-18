@@ -1,5 +1,17 @@
 # 部署文档
 
+- [HY-13 全屏首页、独立市场与流光发布](heiyao-hy13.md) 已部署。
+
+- [HY-10 黑曜前端发布与回退](heiyao-hy10.md) 已上线，包含原商城界面和原白云登录页。
+
+- [HY-09 黑曜生产部署与回退](heiyao-hy09.md) 已上线。重建站内消息服务时必须使用组合配置。
+
+- [黑曜市场本地启动](market.md) 使用隔离 PostgreSQL 17.12、MongoDB 8.0.12、黑曜站内消息和模拟交易。393 次接口检查及营销、交易和咨询 Chrome 流程通过。
+
+- [PostgreSQL迁移与发布](postgresql.md)：新版用户/社交RPC连接43.136.35.79:17890，5表DDL、停写复制工具、序列/缓存切换和回退；本地PG验证完成，服务器待迁移。旧MySQL文档保留供历史与回退。
+
+- [当前工作区后端发布与资料事件启用](backend-compose.md#2026-11-28-后端发布与资料事件启用)（2026-11-28）。部署两个 RPC 的增量发布、已有前端连通验证，以及可选的 MySQL 索引、Kafka 资料主题和回退步骤已核对。服务器发布待执行。
+
 - [权限缓存恢复版上传与验收](../development/friend-permission-cache-recovery.md)：仅重建social-rpc，旧YAML使用新默认值；自动保存诊断与三报告，真实持续/故障测试待执行。
 
 - [好友权限缓存部署](../development/friend-permission-cache.md)：social-rpc独立开关，要求Redis noeviction及写围栏；默认关闭，本地验证通过，服务器策略/ACL/性能待验收。

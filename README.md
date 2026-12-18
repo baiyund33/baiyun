@@ -1,6 +1,10 @@
-# baiyun
+# 黑曜游戏交易平台
 
-基于 Go / go-zero 的学习版 IM，包含用户、社交、WebSocket 服务与 React 前端。
+[线上入口](https://im.heiyao.icu/) · [HY-09 部署与回退](docs/deploy/heiyao-hy09.md) · [数据迁移演练](docs/development/heiyao-migration.md)。当前付款和交付为模拟流程。
+
+基于 Go / go-zero，包含商品、营销、模拟交易和站内消息。黑曜统一前端位于 web-market，直接复用 web/src 的聊天组件。买卖双方在同一个站点登录、联系、下单和查看通知。
+
+Windows PowerShell 在仓库根目录执行 `.\tools\market-local\start.ps1`，打开 [黑曜](http://127.0.0.1:3010/)。前置条件、轻量模式与回归命令见[本地启动](docs/deploy/market.md)。
 
 ## 本地准备
 
@@ -14,7 +18,7 @@ Copy-Item apps/user/rpc/etc/user.example.yaml apps/user/rpc/etc/user.yaml
 
 ```powershell
 go mod download
-cd web
+cd web-market
 npm ci
 npm run dev
 ```

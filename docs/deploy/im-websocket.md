@@ -1,5 +1,9 @@
 # IM WebSocket 本地运行
 
+> 黑曜已上线。生产操作以 [HY-09 发布与回退](heiyao-hy09.md) 为准，重建 im-ws 需加载组合配置。
+
+2026-12-17 [黑曜站内消息与单站启动](market.md#已有-im-服务接入)已验证。普通 IM 可选设置 AccountRpc 启用咨询，保留好友及群权限。仅轻量演示使用 InquiryOnly。设置 BAIYUN_IM_TRADE_DSN 从 PostgreSQL 订阅订单变化，核实收件人后推送至其普通与咨询连接，配置及排错见[交易通知](market.md#模拟交易与消息)。
+
 2026-10-20部署补充：新增apps/im/ws/Dockerfile及根Compose的im-ws，发布8890，依赖social-rpc，etc/im.yaml只读挂载。NO_PROXY=*显式提供，正式Origin/Mongo/SocialRpc由用户配置。镜像与服务器运行尚未验证，见[七后端Compose](backend-compose.md)及[Web转发](web.md)。
 
 当前状态（2026-10-20）：基础群聊和单聊已读代码已接入并完成本地构建/模拟检查；群MySQL建表、相关后端重启及真实账号验收待执行。最新入口见[群聊运行文档](../development/groups/05-web-and-verification.md)，下方较早日期记录保留为历史。
