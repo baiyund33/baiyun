@@ -1,0 +1,72 @@
+syntax = "v1"
+
+type (
+	CreateReq {
+		AccountId     int64   `json:"accountId"`
+		UserCouponIds []int64 `json:"userCouponIds,optional"`
+		ExpectedFen   int64   `json:"expectedFen"`
+		OriginalFen   int64   `json:"originalFen"`
+		RequestId     string  `json:"requestId"`
+	}
+	ChangeReq {
+		Id     int64  `path:"id"`
+		Action string `json:"action"`
+	}
+	Query {
+		Before int64  `form:"before,optional"`
+		Role   string `form:"role,optional"`
+		Id     int64  `form:"id,optional"`
+	}
+	Order {
+		Id            int64   `json:"id"`
+		AccountId     int64   `json:"accountId"`
+		BuyerId       int64   `json:"buyerId"`
+		SellerId      int64   `json:"sellerId"`
+		Title         string  `json:"title"`
+		OriginalFen   int64   `json:"originalFen"`
+		DiscountFen   int64   `json:"discountFen"`
+		PayableFen    int64   `json:"payableFen"`
+		Status        int64   `json:"status"`
+		CreatedAt     int64   `json:"createdAt"`
+		ExpiresAt     int64   `json:"expiresAt"`
+		PaidAt        int64   `json:"paidAt"`
+		ShippedAt     int64   `json:"shippedAt"`
+		FinishedAt    int64   `json:"finishedAt"`
+		ClosedAt      int64   `json:"closedAt"`
+		Reason        string  `json:"reason"`
+		UserCouponIds []int64 `json:"userCouponIds"`
+	}
+	OrderPage {
+		List []Order `json:"list"`
+	}
+	Notice {
+		Id        int64  `json:"id"`
+		OrderId   int64  `json:"orderId"`
+		Title     string `json:"title"`
+		Status    int64  `json:"status"`
+		Reason    string `json:"reason"`
+		CreatedAt int64  `json:"createdAt"`
+		Role      string `json:"role"`
+	}
+	NoticePage {
+		List []Notice `json:"list"`
+	}
+)
+
+@server (
+	jwt: Auth
+)
+service trade {
+	@handler create
+	post /api/orders (CreateReq) returns (Order)
+
+	@handler change
+	post /api/orders/:id/action (ChangeReq) returns (Order)
+
+	@handler orders
+	get /api/orders (Query) returns (OrderPage)
+
+	@handler notices
+	get /api/orders/notices (Query) returns (NoticePage)
+}
+

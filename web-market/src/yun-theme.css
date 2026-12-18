@@ -1,0 +1,367 @@
+/* Yun 的可收起导航和单列阅读节奏，应用于黑曜商品目录。 */
+body.market-ui {
+  --ink: #233044;
+  --muted: #526680;
+  --paper: #fff;
+  --canvas: #edf3fb;
+  --line: #d4e0ef;
+  --pine: #235e9a;
+  --pine-dark: #174678;
+  --mint: #e4effc;
+  --el-color-primary-light-3: #4c7fb4;
+  --el-color-primary-light-5: #729cc6;
+  --el-color-primary-light-7: #a9c5e5;
+  --el-color-primary-light-8: #d2e3f6;
+  --el-color-primary-light-9: #edf4fe;
+  --el-fill-color-light: #eef4fb;
+  --yun-content-width: 920px;
+  background: var(--canvas);
+}
+.market-ui .market-header {
+  --header-ink: #233b59;
+  --header-accent: #17578d;
+  --header-focus: #235e9a;
+  position: fixed;
+  inset: 0 0 auto;
+  width: auto;
+  border: 0;
+  background: linear-gradient(#f2f7fdf5, #f2f7fdd9 58%, transparent);
+  backdrop-filter: none;
+  pointer-events: none;
+}
+.market-ui .market-header.over-night-scene {
+  --header-ink: #edf4ff;
+  --header-accent: #c2e5ff;
+  --header-focus: #d6eaff;
+  background: linear-gradient(#0c1527ef, #0c1527d9 62%, #0c152700);
+}
+.market-ui:has(.market-landing) .market-header.over-night-scene {
+  background: transparent;
+  text-shadow: 0 1px 4px #0b1729;
+}
+.market-ui:has(.market-landing) .market-header.over-night-scene .bar-top svg {
+  filter: drop-shadow(0 1px 2px #0b1729);
+}
+.market-ui .bar-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: calc(100% - 36px);
+  min-height: 0;
+  padding: 12px 0;
+}
+.market-ui .bar-top > :is(.brand, .site-menu-toggle, .bar-account) { pointer-events: auto; }
+.market-ui .bar-account { margin-left: auto; }
+.market-ui .site-menu-toggle {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+.market-ui .brand {
+  padding: 2px 9px 2px 3px;
+  gap: 6px;
+}
+.market-ui .brand-mark { padding: 0; width: 30px; height: 30px; background: transparent; }
+.market-ui .brand-mark svg { width: 24px; height: 24px; }
+.market-ui .brand strong { font-size: 15px; letter-spacing: .06em; white-space: nowrap; }
+.market-ui .brand small { display: none; }
+.market-ui .bar-top button {
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--header-ink);
+}
+.market-ui .bar-top .publish-btn { color: var(--header-accent); font-weight: 700; }
+.market-ui .header-messages { display: inline-flex; align-items: center; gap: 5px; position: relative; white-space: nowrap; }
+.market-ui .header-messages svg { width: 18px; height: 18px; }
+.market-ui .header-messages[aria-current="page"] { color: var(--header-accent); }
+.market-ui .bar-top button:hover:not(:disabled) { background: transparent; color: var(--header-accent); }
+.market-ui .bar-top :is(.publish-btn, .login-btn, .account-pill):hover:not(:disabled) {
+  text-decoration: underline;
+  text-underline-offset: .32em;
+}
+.market-ui .bar-top button:focus-visible {
+  outline-color: var(--header-focus);
+  outline-offset: 1px;
+}
+.market-ui dialog.site-drawer {
+  pointer-events: auto;
+  inset: 0 auto 0 0;
+  width: min(294px, calc(100% - 38px));
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border-radius: 0 18px 18px 0;
+  background: #f8fbff;
+}
+.market-ui .site-drawer-inner { min-height: 100%; padding: 18px; position: relative; }
+.market-ui .site-drawer-close {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  width: 44px;
+  height: 44px;
+  font-size: 24px;
+}
+.drawer-brand {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  padding: 40px 16px 22px;
+  margin: -18px -18px 16px;
+  color: var(--ink);
+  background: radial-gradient(ellipse at top, #deebff, transparent 72%), #edf4fe;
+  border-bottom: 1px solid var(--line);
+}
+.drawer-brand img { object-fit: contain; border-radius: 50%; background: white; padding: 5px; }
+.drawer-brand strong { font: 700 25px/1.2 "Noto Serif SC", SimSun, serif; }
+.drawer-brand small { color: var(--muted); }
+.market-ui .market-dock { display: grid; gap: 4px; padding: 3px; }
+.market-ui .market-dock button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--muted);
+}
+.market-ui .market-dock svg { display: block; }
+.market-ui .market-dock button[aria-current],
+.market-ui .market-dock button:hover:not(:disabled) {
+  background: #e5effe;
+  color: var(--pine-dark);
+}
+
+.market-ui .market-main { width: 100%; padding: 76px 0 54px; }
+.market-ui .market-main.market-landing { padding: 0; }
+.market-ui .market-main:not(.market-landing) { isolation: isolate; }
+.market-ui .market-content {
+  width: min(var(--yun-content-width), calc(100% - 46px));
+  margin: 18px auto 0;
+}
+.market-ui .market-main:not(.market-landing)::before {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  background:
+    linear-gradient(#10182726, transparent 45%),
+    url("./assets/market-starry-mountain.png") center bottom / cover no-repeat #17151c;
+}
+.market-ui .message-center { width: min(1290px, calc(100% - 36px)); margin: 0 auto; padding: 76px 0 20px; }
+
+.yun-hero {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 100svh;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 78px 20px 145px;
+  color: #edfaff;
+  background: #17151c;
+}
+.yun-hero::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, #10101938, transparent 18%, transparent 78%, #10101945);
+}
+.yun-landscape {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 55%;
+}
+.yun-stars {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 83%;
+  color: #d4e9ff;
+  opacity: .25;
+  pointer-events: none;
+}
+.yun-hero-copy { display: grid; justify-items: center; position: relative; text-align: center; }
+.yun-hero-copy::before {
+  content: "";
+  position: absolute;
+  top: -43px;
+  inset-inline-start: 50%;
+  width: 1px;
+  height: 30px;
+  background: #d4e8f9b0;
+}
+.market-ui .yun-hero-copy h2 {
+  margin: 0 0 17px;
+  padding: 12px 17px 10px;
+  border-inline: 1px solid #c5dff996;
+  color: #f3faff;
+  writing-mode: vertical-rl;
+  font: 700 clamp(48px, 6vw, 78px)/1.06 "Noto Serif SC", "Songti SC", SimSun, serif;
+  text-shadow: 0 4px 24px #101e32;
+  letter-spacing: .16em;
+}
+.market-ui .yun-hero-copy p { color: #f3faff; font-size: 14px; letter-spacing: .2em; text-shadow: 0 1px 5px #101e32; }
+.market-ui .yun-browse {
+  position: absolute;
+  inset: auto auto clamp(48px, 8vw, 100px) 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-height: 48px;
+  padding: 4px 14px;
+  color: #f7fbff;
+  text-decoration: none;
+  font-weight: 650;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  text-shadow: 0 1px 3px #0b1729, 0 2px 10px #0b1729;
+}
+.market-ui .yun-browse:is(:hover, :focus-visible):not(:disabled) {
+  background: transparent;
+  color: #fff;
+}
+.market-ui .yun-browse:focus-visible {
+  outline-color: #f7fbff;
+  outline-offset: 2px;
+}
+.yun-browse svg {
+  width: 20px;
+  height: 20px;
+  filter: drop-shadow(0 1px 3px #0b1729);
+}
+
+.market-ui :is(.listings, .account-card, .personal-menu) {
+  background: #fcfdffec;
+  border-color: #d8e4f3;
+  border-radius: 9px;
+  box-shadow: 0 3px 16px #2745690d;
+}
+.market-ui .listings { padding: clamp(13px, 3vw, 24px); }
+.market-ui .listings-title-row h1 { font: 700 clamp(24px, 4vw, 34px)/1.2 "Noto Serif SC", "Songti SC", SimSun, serif; }
+.market-browse-tools { display: grid; gap: 8px; margin-bottom: 12px; }
+.market-ui :is(.market-tools-toggle, .market-price-toggle, .market-rules-strip button) {
+  min-height: 44px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--pine-dark);
+  font-weight: 600;
+}
+.market-ui :is(.market-tools-toggle, .market-price-toggle, .market-rules-strip button):hover {
+  background: var(--mint);
+}
+.market-tools-toggle { margin-inline-start: auto; display: inline-flex; align-items: center; gap: 5px; }
+.market-tools-toggle svg { width: 17px; height: 17px; }
+.market-price-toggle { justify-self: start; }
+.market-ui .game-categories button { min-height: 44px; }
+.market-rules-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+  margin-top: 14px;
+  padding-top: 5px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+}
+.market-ui .market-rules-dialog { border-color: var(--line); background: #f8fbff; }
+.market-rules-dialog dl { display: grid; gap: 5px; }
+.market-rules-dialog dt { font-weight: 700; }
+.market-rules-dialog dd { margin: 0 0 10px; color: var(--muted); line-height: 1.7; }
+.market-ui :is(.product-feed, .loading-grid) { grid-template-columns: 1fr; }
+.market-ui .loading-grid .loading-card:nth-child(n+3) { display: none; }
+.market-ui .loading-grid .skeleton-cover { aspect-ratio: 4 / 1; }
+.product-post-header { padding: 20px 18px 12px; text-align: center; }
+.market-ui .product-post-header h3 {
+  color: #235583;
+  font: 700 clamp(19px, 3.2vw, 26px)/1.32 "Noto Serif SC", "Songti SC", SimSun, serif;
+  overflow-wrap: anywhere;
+}
+.market-ui .product-post-header .card-status-row { justify-content: center; margin-top: 7px; }
+.market-ui .product-feed .cover {
+  width: auto;
+  margin: 0 17px;
+  aspect-ratio: 2.4 / 1;
+  border-radius: 6px;
+}
+.market-ui .product-feed .cover img { object-fit: cover; }
+.market-ui .product-feed .cover:has(.cover-placeholder) {
+  aspect-ratio: auto;
+  min-height: 74px;
+  background: repeating-linear-gradient(135deg, #f0f5fc, #f0f5fc 8px, #eaf1fb 8px, #eaf1fb 16px);
+}
+.market-ui .product-feed .cover-placeholder { display: flex; align-items: center; color: #3c5982; }
+.market-ui .product-feed .card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 14px;
+  align-items: center;
+  padding: 13px 17px;
+}
+.market-ui .product-feed .card-tags { grid-column: 1/-1; }
+.market-ui .product-feed .card-footer { margin: 0; padding: 0; border: 0; }
+.market-ui :is(.tag-chip, .card-action-btn) { color: #395782; background: #edf3fc !important; }
+.market-ui .card-action-btn.danger { color: var(--rust); }
+.market-ui .game-categories button[aria-pressed="true"],
+.market-ui .applied-filters button {
+  background: var(--mint);
+  color: var(--pine-dark);
+  border-color: #a8bfdc;
+}
+.market-ui .detail-price-box { background: #edf3fc; }
+.market-ui :is(.promo, .by-orders, .by-inquiry, .game-detail) { background: #fbfdff; }
+.market-ui .gallery-controls button { background: #f4f8ff; }
+.market-ui .promo .summary strong, .market-ui .promo .summary small { color: #deedff; }
+.market-ui .header-search:focus-within { box-shadow: 0 0 0 3px #4e79bd29; }
+.market-ui :is(input, textarea, select, .el-input__wrapper, .el-select__wrapper) { background-color: #f7faff; }
+.market-ui :is(.el-input__inner, .el-select__input) { background: none; }
+.market-ui :is(#market-content, #market-messages, .listings, .market-main :focus-visible) { scroll-margin-top: 79px; }
+
+@media (max-width: 720px) {
+  .market-ui .bar-top { width: calc(100% - 22px); gap: 5px; padding: 8px 0; }
+  .market-ui .bar-top button { padding-inline: 7px; font-size: 13px; }
+  .market-ui .site-menu-toggle { min-height: 44px !important; }
+  .market-ui .bar-account .account-pill { max-width: 85px; }
+  .market-ui .header-messages svg { display: none; }
+  .market-ui .market-content { width: calc(100% - 26px); }
+  .market-ui .message-center { width: calc(100% - 20px); padding-top: 65px; }
+  .yun-stars { opacity: .15; }
+  .market-ui .product-feed .cover { aspect-ratio: 1.8/1; margin-inline: 11px; }
+  .market-ui .product-feed .card { grid-template-columns: 1fr; padding-inline: 11px; }
+  .market-ui :is(#market-content, #market-messages, .listings, .market-main :focus-visible) { scroll-margin-top: 66px; }
+}
+@media (max-width: 440px) {
+  .market-ui .bar-top:has(.header-messages) { gap: 3px; }
+  .market-ui .bar-top:has(.header-messages) .bar-account { gap: 2px; }
+  .market-ui .bar-top:has(.header-messages) .account-pill { max-width: 64px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .yun-hero-copy { animation: motion-arrive 500ms var(--motion-out) both; }
+  .yun-browse svg { transition: transform 200ms var(--motion-out); }
+  .yun-browse:is(:hover, :focus-visible) svg { transform: translateY(3px); }
+  .market-ui dialog.site-drawer[open] { animation: yun-drawer-in 275ms var(--motion-out) both; }
+}
+@media (max-height: 500px) {
+  .yun-hero { padding-block: 54px 73px; }
+  .market-ui .yun-hero-copy h2 { font-size: clamp(32px, 9svh, 46px); }
+  .market-ui .yun-browse { bottom: 28px; }
+}
+@keyframes yun-drawer-in {
+  from { transform: translateX(-100%); }
+  to { transform: none; }
+}

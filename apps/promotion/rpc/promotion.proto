@@ -1,0 +1,90 @@
+syntax = "proto3";
+package baiyun.promotion;
+option go_package = "./promotion";
+
+service Promotion {
+  rpc SaveDraft(DraftRequest) returns (Result);
+  rpc DeleteDraft(Action) returns (Result);
+  rpc Issue(IssueRequest) returns (Result);
+  rpc Pause(Action) returns (Result);
+  rpc ListCoupons(PageRequest) returns (CouponPage);
+  rpc ListCodes(PageRequest) returns (CodePage);
+  rpc Claim(ClaimRequest) returns (Result);
+  rpc Quote(QuoteRequest) returns (QuoteResponse);
+}
+
+// 活动金额为分，比例用整数百分数；所有时间为 Unix 秒。
+message Coupon {
+  int64 id = 1;
+  string name = 2;
+  int32 discount_type = 3;
+  int64 threshold_amount = 4;
+  int64 discount_value = 5;
+  int64 max_discount_amount = 6;
+  int32 total_num = 7;
+  int32 user_limit = 8;
+  int32 obtain_way = 9;
+  repeated string scopes = 10;
+  int64 issue_begin_time = 11;
+  int64 issue_end_time = 12;
+  int32 term_days = 13;
+  int64 term_begin_time = 14;
+  int64 term_end_time = 15;
+  int32 status = 16;
+  int32 issue_num = 17;
+  int32 claimed = 18;
+  int64 user_coupon_id = 19;
+  int64 valid_from = 20;
+  int64 valid_until = 21;
+  int32 use_status = 22;
+}
+message DraftRequest { int64 actor_id=1; Coupon coupon=2; }
+message Action { int64 actor_id=1; int64 id=2; }
+message IssueRequest {
+  int64 actor_id = 1;
+  int64 id = 2;
+  int64 issue_begin_time = 3;
+  int64 issue_end_time = 4;
+  int32 term_days = 5;
+  int64 term_begin_time = 6;
+  int64 term_end_time = 7;
+}
+message Result { int64 id=1; }
+message PageRequest {
+ int64 actor_id=1;
+ string view=2;
+ int32 page_no=3;
+ int32 page_size=4;
+ int64 coupon_id=5;
+}
+message CouponPage {
+ repeated Coupon list=1;
+ int64 total=2;
+ bool admin=3;
+}
+message Code {
+  int32 serial = 1;
+  string code = 2;
+  bool redeemed = 3;
+}
+message CodePage { repeated Code list=1; int64 total=2; }
+message ClaimRequest {
+ int64 actor_id=1;
+ int64 coupon_id=2;
+ int32 serial=3;
+ bool check_only=4;
+}
+message QuoteRequest {
+ int64 actor_id=1;
+ int64 account_id=2;
+ repeated int64 user_coupon_ids=3;
+}
+message Plan {
+  int64 account_id = 1;
+  int64 original_fen = 2;
+  int64 discount_fen = 3;
+  int64 payable_fen = 4;
+  repeated int64 user_coupon_ids = 5;
+  repeated string names = 6;
+}
+message QuoteResponse { Plan best=1; repeated Plan options=2; }

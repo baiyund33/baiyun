@@ -1,0 +1,154 @@
+syntax = "v1"
+
+type (
+	IdReq {
+		Id int64 `path:"id"`
+	}
+	Result {
+		Id int64 `json:"id"`
+	}
+	PublishReq {
+		GameCategory   string   `json:"gameCategory"`
+		AccountDesc    string   `json:"accountDesc"`
+		Price          string   `json:"price"`
+		Screenshots    []string `json:"screenshots,optional"`
+		GameScreenshot string   `json:"gameScreenshot,optional"`
+		Brights        []string `json:"brights"`
+	}
+	EditReq {
+		Id int64 `path:"id"`
+		PublishReq
+		Status int32 `json:"status"`
+	}
+	Query {
+		PageNo       int32  `form:"pageNo,default=1"`
+		PageSize     int32  `form:"pageSize,default=20"`
+		AccountDesc  string `form:"accountDesc,optional"`
+		GameCategory string `form:"gameCategory,optional"`
+		BeginPrice   string `form:"beginPrice,optional"`
+		EndPrice     string `form:"endPrice,optional"`
+		SortBy       string `form:"sortBy,optional"`
+		IsAsc        bool   `form:"isAsc,optional"`
+	}
+	Item {
+		Id             int64    `json:"id"`
+		SellerId       int64    `json:"sellerId"`
+		CreateUserInfo string   `json:"createUserInfo"`
+		GameCategory   string   `json:"gameCategory"`
+		AccountDesc    string   `json:"accountDesc"`
+		Price          float64  `json:"price"`
+		Screenshots    []string `json:"screenshots,optional"`
+		GameScreenshot string   `json:"gameScreenshot,optional"`
+		Brights        []string `json:"brights"`
+		Status         int32    `json:"status"`
+		CollectNum     int64    `json:"collectNum"`
+		UpdateTime     string   `json:"updateTime"`
+		IsAD           bool     `json:"isAD"`
+		FirstBright    string   `json:"firstBright"`
+		SecondBright   string   `json:"secondBright"`
+		ThirdBright    string   `json:"thirdBright"`
+		FourthBright   string   `json:"fourthBright"`
+		FifthBright    string   `json:"fifthBright"`
+		SixthBright    string   `json:"sixthBright"`
+	}
+	Page {
+		Total int64  `json:"total"`
+		Pages int64  `json:"pages"`
+		List  []Item `json:"list"`
+	}
+	SaveReq {
+		BizId int64 `json:"bizId"`
+		Saved bool  `json:"saved"`
+	}
+	SavedQuery {
+		BizIds string `form:"bizIds"`
+	}
+)
+
+service account {
+	@handler detail
+	get /api/game-account-info/:id (IdReq) returns (Item)
+
+	@handler search
+	get /api/game-account-info/list (Query) returns (Page)
+
+	@handler page
+	get /api/game-account-info/page (Query) returns (Page)
+}
+
+@server (
+	jwt: Auth
+)
+service account {
+	@handler publish
+	post /api/game-account-info (PublishReq) returns (Result)
+
+	@handler edit
+	put /api/game-account-info/:id (EditReq) returns (Result)
+
+	@handler remove
+	delete /api/game-account-info/:id (IdReq) returns (Result)
+
+	@handler mine
+	get /api/game-account-info/my (Query) returns ([]Item)
+
+	@handler save
+	post /api/remark (SaveReq) returns (Result)
+
+	@handler saved
+	get /api/remark/list (SavedQuery) returns ([]int64)
+
+	@handler favorites
+	get /api/remark/my (Query) returns ([]Item)
+}
+
+type (
+	InquiryQuery {
+		ThreadId  int64 `form:"threadId,optional"`
+		AccountId int64 `form:"accountId,optional"`
+		Before    int64 `form:"before,optional"`
+	}
+	BlockReq {
+		ThreadId int64 `path:"threadId"`
+		Blocked  bool  `json:"blocked"`
+	}
+	Thread {
+		Id        int64  `json:"id"`
+		AccountId int64  `json:"accountId"`
+		BuyerId   int64  `json:"buyerId"`
+		SellerId  int64  `json:"sellerId"`
+		Title     string `json:"title"`
+		Preview   string `json:"preview"`
+		LatestId  int64  `json:"latestId"`
+		Active    bool   `json:"active"`
+		Blocked   bool   `json:"blocked"`
+	}
+	InquiryMessage {
+		Id         int64  `json:"id"`
+		ThreadId   int64  `json:"threadId"`
+		AccountId  int64  `json:"accountId"`
+		FromUserId int64  `json:"fromUserId"`
+		ToUserId   int64  `json:"toUserId"`
+		Content    string `json:"content"`
+		SentAt     int64  `json:"sentAt"`
+	}
+	InquiryLog {
+		Thread   Thread           `json:"thread"`
+		Messages []InquiryMessage `json:"messages"`
+	}
+)
+
+@server (
+	jwt: Auth
+)
+service account {
+	@handler inbox
+	get /api/inquiries (InquiryQuery) returns ([]Thread)
+
+	@handler history
+	get /api/inquiries/history (InquiryQuery) returns (InquiryLog)
+
+	@handler block
+	put /api/inquiries/:threadId/block (BlockReq) returns (Thread)
+}
+

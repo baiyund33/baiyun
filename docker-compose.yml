@@ -1,0 +1,151 @@
+# 在项目根目录执行 docker compose up -d --build。
+# 启动前创建外部网络baiyun_shared，；PostgreSQL连接43.136.35.79:17890，见docs/deploy/postgresql.md。
+services:
+  user-rpc:
+    image: baiyun-user-rpc:1.0.0
+    build:
+      context: .
+      dockerfile: apps/user/rpc/Dockerfile
+    container_name: user-rpc
+    restart: always
+    networks:
+      - default
+      - db-shared
+    environment:
+      - BAIYUN_USER_POSTGRES_DSN=${BAIYUN_USER_POSTGRES_DSN:-}
+      - TZ=Asia/Shanghai
+      - NO_PROXY=*
+      - BAIYUN_READ_CACHE_ENABLED=${BAIYUN_READ_CACHE_ENABLED:-false}
+      - BAIYUN_READ_CACHE_HOST=${BAIYUN_READ_CACHE_HOST:-redis:6379}
+      - BAIYUN_REDIS_PASSWORD=${BAIYUN_REDIS_PASSWORD:-}
+      - BAIYUN_PROFILE_EVENTS_ENABLED=${BAIYUN_PROFILE_EVENTS_ENABLED:-false}
+      - BAIYUN_PROFILE_EVENTS_BROKERS=${BAIYUN_PROFILE_EVENTS_BROKERS:-kafka:9092}
+      - BAIYUN_PROFILE_EVENTS_TOPIC=${BAIYUN_PROFILE_EVENTS_TOPIC:-baiyun.user.profile_events.v1}
+    volumes:
+      - ./apps/user/rpc/etc/user.yaml:/app/etc/user.yaml:ro
+
+  user-api:
+    image: baiyun-user-api:1.0.0
+    build:
+      context: .
+      dockerfile: apps/user/api/Dockerfile
+    container_name: user-api
+    restart: always
+    ports:
+      - "8888:8888"
+    environment:
+      - TZ=Asia/Shanghai
+      - NO_PROXY=*
+    volumes:
+      - ./apps/user/api/etc/user.yaml:/app/etc/user.yaml:ro
+    depends_on:
+      - user-rpc
+
+  social-rpc:
+    image: baiyun-social-rpc:1.0.0
+    build:
+      context: .
+      dockerfile: apps/social/rpc/Dockerfile
+    container_name: social-rpc
+    restart: always
+    networks:
+      - default
+      - db-shared
+    environment:
+      - BAIYUN_SOCIAL_POSTGRES_DSN=${BAIYUN_SOCIAL_POSTGRES_DSN:-}
+      - BAIYUN_CHAT_DIAGNOSTICS=${BAIYUN_CHAT_DIAGNOSTICS:-false}
+      - TZ=Asia/Shanghai
+      - NO_PROXY=*
+      - BAIYUN_READ_CACHE_ENABLED=${BAIYUN_READ_CACHE_ENABLED:-false}
+      - BAIYUN_READ_CACHE_HOST=${BAIYUN_READ_CACHE_HOST:-redis:6379}
+      - BAIYUN_REDIS_PASSWORD=${BAIYUN_REDIS_PASSWORD:-}
+      - BAIYUN_PROFILE_EVENTS_ENABLED=${BAIYUN_PROFILE_EVENTS_ENABLED:-false}
+      - BAIYUN_PROFILE_EVENTS_BROKERS=${BAIYUN_PROFILE_EVENTS_BROKERS:-kafka:9092}
+      - BAIYUN_PROFILE_EVENTS_TOPIC=${BAIYUN_PROFILE_EVENTS_TOPIC:-baiyun.user.profile_events.v1}
+    volumes:
+      - ./apps/social/rpc/etc/social.yaml:/app/etc/social.yaml:ro
+    depends_on:
+      - user-rpc
+
+  social-api:
+    image: baiyun-social-api:1.0.0
+    build:
+      context: .
+      dockerfile: apps/social/api/Dockerfile
+    container_name: social-api
+    restart: always
+    ports:
+      - "8889:8889"
+    environment:
+      - TZ=Asia/Shanghai
+      - NO_PROXY=*
+    volumes:
+      - ./apps/social/api/etc/social.yaml:/app/etc/social.yaml:ro
+    depends_on:
+      - social-rpc
+
+  im-rpc:
+    image: baiyun-im-rpc:1.0.0
+    build:
+      context: .
+      dockerfile: apps/im/rpc/Dockerfile
+    container_name: im-rpc
+    restart: always
+    environment:
+      - TZ=Asia/Shanghai
+      - NO_PROXY=*
+    volumes:
+      - ./apps/im/rpc/etc/im.yaml:/app/etc/im.yaml:ro
+    depends_on:
+      - user-rpc
+      - social-rpc
+    networks:
+      - default
+      - db-shared
+
+  im-api:
+    image: baiyun-im-api:1.0.0
+    build:
+      context: .
+      dockerfile: apps/im/api/Dockerfile
+    container_name: im-api
+    restart: always
+    ports:
+      - "8891:8891"
+    environment:
+      - TZ=Asia/Shanghai
+      - NO_PROXY=*
+    volumes:
+      - ./apps/im/api/etc/im.yaml:/app/etc/im.yaml:ro
+    depends_on:
+      - im-rpc
+
+  im-ws:
+    image: baiyun-im-ws:1.0.0
+    build:
+      context: .
+      dockerfile: apps/im/ws/Dockerfile
+    container_name: im-ws
+    restart: always
+    ports:
+      - "8890:8890"
+    environment:
+      - BAIYUN_CHAT_DIAGNOSTICS=${BAIYUN_CHAT_DIAGNOSTICS:-false}
+      - TZ=Asia/Shanghai
+      - NO_PROXY=*
+    volumes:
+      - ./apps/im/ws/etc/im.yaml:/app/etc/im.yaml:ro
+    depends_on:
+      - social-rpc
+    ulimits:
+      nofile:
+        soft: 65535
+        hard: 65535
+    networks:
+      - default
+      - db-shared
+
+networks:
+  db-shared:
+    external: true
+    name: baiyun_shared

@@ -1,0 +1,8 @@
+# 仅供核对的配置片段，不可整文件覆盖social.yaml。
+Postgres:
+  MaxOpenConns: 32
+  DataSource: "" # 由.env中的BAIYUN_SOCIAL_POSTGRES_DSN提供
+ReadCache:
+  Prefix: baiyun:read:pg:v1 # 其余ReadCache字段保留
+PermissionCache:
+  Prefix: baiyun:permission:pg:v1 # 其余权限缓存字段保留

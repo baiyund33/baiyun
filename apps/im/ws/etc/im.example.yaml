@@ -1,0 +1,35 @@
+Name: im
+Host: 0.0.0.0
+Port: 8890
+
+
+Auth:
+  AccessSecret: "CHANGE_ME_SHARED_JWT_SECRET"
+
+AllowedOrigins:
+  - "http://localhost:3000"
+
+
+# 同时启用普通 IM 和商品咨询时，取消下方注释并配置真实私网地址。
+# AccountRpc:
+#   Endpoints: ["127.0.0.1:8083"]
+# InquiryOnly: false
+SocialRpc:
+  Etcd:
+    Hosts:
+      - "ETCD_HOST:2379"
+    Key: social.rpc
+
+Mongo:
+  Url: "mongodb://MONGO_USER:MONGO_PASSWORD@MONGO_HOST:MONGO_PORT/?authSource=admin"
+  Db: "BAIYUN_IM_DATABASE"
+
+Kafka:
+  Enabled: false
+  Brokers:
+    - "KAFKA_HOST:9092"
+  Topic: baiyun.im.messages.v1
+  GroupID: baiyun-im-message-writer-v1
+  PublishTimeoutMs: 3000
+  MongoBatchSize: 100
+  MongoBatchWaitMs: 10

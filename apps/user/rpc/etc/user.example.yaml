@@ -1,0 +1,36 @@
+Name: user.rpc  # 服务名称
+ListenOn: 0.0.0.0:8080  # 监听所有 IP 地址
+# Etcd 配置
+Etcd:
+  Hosts:
+  - ETCD_HOST:2379
+  Key: user.rpc
+
+# PostgreSQL：服务器地址43.136.35.79，开放端口17890。
+# 正式凭据优先由 BAIYUN_USER_POSTGRES_DSN 提供。
+Postgres:
+  MaxOpenConns: 64
+  DataSource: "host=43.136.35.79 port=17890 user=DB_USER password=DB_PASSWORD dbname=DB_NAME sslmode=disable TimeZone=Asia/Shanghai"
+
+# 旧Redisx配置保留兼容；新读缓存使用ReadCache及BAIYUN_*环境变量。
+Redisx:
+  Host: "REDIS_HOST:6379"
+  Type: node
+  Pass: "REDIS_PASSWORD"
+
+# Must be enabled together with social-rpc so nickname/deletion invalidation works.
+ReadCache:
+  Enabled: false
+  Host: redis:6379
+  Prefix: baiyun:read:pg:v1
+  TTLSeconds: 60
+  TimeoutMs: 100
+  FillTimeoutMs: 2000
+
+# 启用后改昵称/删用户将向 Kafka 发送事件，由 social-rpc 按好友定向失效缓存，避免全站 profiles 版本失效。
+ProfileEvents:
+  Enabled: false
+  Brokers:
+    - "kafka:9092"
+  Topic: baiyun.user.profile_events.v1
+  PublishTimeoutMs: 500

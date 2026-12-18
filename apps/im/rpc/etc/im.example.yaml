@@ -1,0 +1,19 @@
+Name: im.rpc
+ListenOn: 0.0.0.0:8082
+Etcd:
+  Hosts:
+    - "ETCD_HOST:2379"
+  Key: im.rpc
+Mongo:
+  Url: "mongodb://MONGO_USER:MONGO_PASSWORD@MONGO_HOST:MONGO_PORT/?authSource=admin"
+  Db: "BAIYUN_IM_DATABASE"
+UserRpc:
+  Etcd:
+    Hosts:
+      - "ETCD_HOST:2379"
+    Key: user.rpc
+SocialRpc:
+  Etcd:
+    Hosts:
+      - "ETCD_HOST:2379"
+    Key: social.rpc

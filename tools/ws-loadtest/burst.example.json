@@ -1,0 +1,40 @@
+{
+  "userApi": "http://127.0.0.1:8888",
+  "socialApi": "http://127.0.0.1:8889",
+  "historyApi": "http://127.0.0.1:8891",
+  "ws": "ws://127.0.0.1:8890/ws",
+  "origin": "https://im.heiyao.icu",
+  "prefix": "wsbench",
+  "start": 1,
+  "users": 100,
+  "setupConcurrency": 10,
+  "timeoutMs": 10000,
+  "drainSeconds": 30,
+  "payloadBytes": 128,
+  "auditPages": 100,
+  "ensureFriends": false,
+  "phases": [
+    {
+      "name": "baseline",
+      "rate": 20,
+      "seconds": 15
+    },
+    {
+      "name": "burst",
+      "rate": 500,
+      "seconds": 10
+    },
+    {
+      "name": "recovery",
+      "rate": 0,
+      "seconds": 15
+    },
+    {
+      "name": "sustained",
+      "rate": 100,
+      "seconds": 30
+    }
+  ],
+  "waitFor": "stored",
+  "maxInFlight": 0
+}

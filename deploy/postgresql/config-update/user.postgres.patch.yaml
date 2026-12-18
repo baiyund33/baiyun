@@ -1,0 +1,6 @@
+# 仅供核对的配置片段，不可整文件覆盖user.yaml。
+Postgres:
+  MaxOpenConns: 32
+  DataSource: "" # 由.env中的BAIYUN_USER_POSTGRES_DSN提供
+ReadCache:
+  Prefix: baiyun:read:pg:v1 # 其余ReadCache字段保留

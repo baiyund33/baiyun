@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "accounts": [
+    { "phone": "替换为测试账号A", "passwordEnv": "BAIYUN_TEST_A_PASSWORD" },
+    { "phone": "替换为测试账号B", "passwordEnv": "BAIYUN_TEST_B_PASSWORD" }
+  ]
+}

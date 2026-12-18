@@ -1,0 +1,16 @@
+.glass-ui .auth-shell {
+  --glass-tint: rgba(248, 251, 255, .94);
+  background: #e0e6e8 url("./assets/auth-mountain-lake.png") center / cover no-repeat;
+}
+
+.glass-ui .auth-stage {
+  background: linear-gradient(90deg, #f5f8f7e8, #f5f8f7c9 65%, transparent);
+}
+
+.glass-ui .auth-stage-canvas {
+  opacity: .45;
+}
+
+.glass-ui .auth-panel {
+  border-left-color: transparent;
+}

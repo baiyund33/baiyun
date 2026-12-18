@@ -1,0 +1,119 @@
+syntax = "proto3";
+
+package baiyun.account;
+option go_package = "./account";
+
+service Account {
+  rpc SendInquiry(InquirySend) returns (InquiryMessage);
+  rpc InquiryInbox(InquiryQuery) returns (InquiryList);
+  rpc InquiryHistory(InquiryQuery) returns (InquiryLog);
+  rpc BlockInquiry(InquiryBlock) returns (InquiryThread);
+  rpc UpdateAccount(UpdateRequest) returns (CreateAccountResponse);
+  rpc RemoveAccount(Action) returns (CreateAccountResponse);
+  rpc SaveAccount(Action) returns (CreateAccountResponse);
+  rpc SavedIDs(SavedQuery) returns (SavedResult);
+  rpc CreateAccount(CreateAccountRequest) returns (CreateAccountResponse);
+  rpc GetAccount(GetAccountRequest) returns (GetAccountResponse);
+  rpc ListAccounts(ListAccountsRequest) returns (ListAccountsResponse);
+}
+
+message CreateAccountRequest {
+  // 由可信 API 从登录身份填入，禁止从 HTTP 请求体直接绑定。
+  int64 seller_id = 1;
+  string game_category = 2;
+  string account_desc = 3;
+  int64 price_fen = 4;
+  repeated string screenshots = 5;
+  repeated string brights = 6;
+}
+
+message CreateAccountResponse {
+  int64 id = 1;
+}
+
+message GetAccountRequest {
+  int64 id = 1;
+}
+
+message AccountInfo {
+  int64 id = 1;
+  int64 seller_id = 2;
+  string game_category = 3;
+  string account_desc = 4;
+  int64 price_fen = 5;
+  repeated string screenshots = 6;
+  repeated string brights = 7;
+  int64 updated_at_unix = 8;
+  int32 status = 9;
+  int64 collect_num = 10;
+  string seller_name = 11;
+}
+
+message GetAccountResponse {
+  AccountInfo account = 1;
+}
+
+message ListAccountsRequest {
+  int32 page_no = 1;
+  int32 page_size = 2;
+  string game_category = 3;
+  string keyword = 4;
+  int64 min_fen = 5;
+  optional int64 max_fen = 6;
+  string sort_by = 7;
+  bool ascending = 8;
+  int64 owner_id = 9;
+  int64 saved_by = 10;
+}
+
+message ListAccountsResponse {
+  repeated AccountInfo list = 1;
+  int64 total = 2;
+}
+message UpdateRequest { int64 id = 1; CreateAccountRequest item = 2; int32 status = 3; }
+message Action { int64 id = 1; int64 user_id = 2; bool saved = 3; }
+message SavedQuery { int64 user_id = 1; repeated int64 ids = 2; }
+message SavedResult { repeated int64 ids = 1; }
+
+message InquirySend {
+  int64 actor_id = 1;
+  int64 account_id = 2;
+  int64 thread_id = 3;
+  string content = 4;
+}
+message InquiryQuery {
+  int64 actor_id = 1;
+  int64 thread_id = 2;
+  int64 account_id = 3;
+  int64 before = 4;
+}
+message InquiryBlock {
+  int64 actor_id = 1;
+  int64 thread_id = 2;
+  bool blocked = 3;
+}
+message InquiryMessage {
+  int64 id = 1;
+  int64 thread_id = 2;
+  int64 account_id = 3;
+  int64 from_user_id = 4;
+  int64 to_user_id = 5;
+  string content = 6;
+  int64 sent_at = 7;
+}
+message InquiryThread {
+  int64 id = 1;
+  int64 account_id = 2;
+  int64 buyer_id = 3;
+  int64 seller_id = 4;
+  string title = 5;
+  string preview = 6;
+  int64 latest_id = 7;
+  bool active = 8;
+  bool blocked = 9;
+}
+message InquiryList { repeated InquiryThread threads = 1; }
+message InquiryLog {
+  InquiryThread thread = 1;
+  repeated InquiryMessage messages = 2;
+}

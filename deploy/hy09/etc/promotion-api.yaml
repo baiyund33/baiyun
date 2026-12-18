@@ -1,0 +1,8 @@
+Name: promotion-api
+Host: 0.0.0.0
+Port: 8893
+MaxBytes: 32768
+Middlewares:
+  Log: false
+PromotionRpc:
+  Endpoints: ["promotion-rpc:8084"]

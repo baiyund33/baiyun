@@ -1,0 +1,89 @@
+# 作为 /data/baiyun/docker-compose.yml 的第二个文件加载。使用当前 WS 镜像中的系统运行库。
+x-go: &go
+  image: ${HY09_RUNTIME_IMAGE:?}
+  restart: unless-stopped
+  networks: [default, db-shared]
+  environment: &env
+    TZ: Asia/Shanghai
+    NO_PROXY: "*"
+services:
+  hy-migrate:
+    <<: *go
+    profiles: ["migration"]
+    restart: "no"
+    entrypoint: ["/release/bin/hy-migrate", "-root", "/release"]
+    volumes:
+      - ${HY09_ROOT:?}/bin/hy-migrate:/release/bin/hy-migrate:ro
+      - ${HY09_ROOT:?}/apps:/release/apps:ro
+    environment:
+      HY09_POSTGRES_DSN: ${BAIYUN_USER_POSTGRES_DSN:?}
+  account-rpc:
+    <<: *go
+    entrypoint: ["/hy/account-rpc", "-f", "/etc/hy.yaml"]
+    volumes:
+      - ${HY09_ROOT:?}/bin/account-rpc:/hy/account-rpc:ro
+      - ${HY09_ROOT:?}/etc/account-rpc.yaml:/etc/hy.yaml:ro
+    environment:
+      <<: *env
+      BAIYUN_ACCOUNT_POSTGRES_DSN: ${BAIYUN_USER_POSTGRES_DSN:?}
+  account-api:
+    <<: *go
+    entrypoint: ["/hy/account-api", "-f", "/etc/hy.yaml"]
+    volumes:
+      - ${HY09_ROOT:?}/bin/account-api:/hy/account-api:ro
+      - ${HY09_ROOT:?}/etc/account-api.yaml:/etc/hy.yaml:ro
+    environment:
+      <<: *env
+      BAIYUN_ACCOUNT_JWT_SECRET: ${HY09_JWT_SECRET:?}
+  promotion-rpc:
+    <<: *go
+    entrypoint: ["/hy/promotion-rpc", "-f", "/etc/hy.yaml"]
+    volumes:
+      - ${HY09_ROOT:?}/bin/promotion-rpc:/hy/promotion-rpc:ro
+      - ${HY09_ROOT:?}/etc/promotion-rpc.yaml:/etc/hy.yaml:ro
+    environment:
+      <<: *env
+      BAIYUN_PROMOTION_POSTGRES_DSN: ${BAIYUN_USER_POSTGRES_DSN:?}
+      BAIYUN_PROMOTION_ADMIN_IDS: ${BAIYUN_PROMOTION_ADMIN_IDS:-}
+  promotion-api:
+    <<: *go
+    entrypoint: ["/hy/promotion-api", "-f", "/etc/hy.yaml"]
+    volumes:
+      - ${HY09_ROOT:?}/bin/promotion-api:/hy/promotion-api:ro
+      - ${HY09_ROOT:?}/etc/promotion-api.yaml:/etc/hy.yaml:ro
+    environment:
+      <<: *env
+      BAIYUN_PROMOTION_JWT_SECRET: ${HY09_JWT_SECRET:?}
+      BAIYUN_PROMOTION_CODE_KEY: ${HY09_CODE_KEY:?}
+  trade-rpc:
+    <<: *go
+    entrypoint: ["/hy/trade-rpc", "-f", "/etc/hy.yaml"]
+    volumes:
+      - ${HY09_ROOT:?}/bin/trade-rpc:/hy/trade-rpc:ro
+      - ${HY09_ROOT:?}/etc/trade-rpc.yaml:/etc/hy.yaml:ro
+    environment:
+      <<: *env
+      BAIYUN_TRADE_POSTGRES_DSN: ${BAIYUN_USER_POSTGRES_DSN:?}
+  trade-api:
+    <<: *go
+    entrypoint: ["/hy/trade-api", "-f", "/etc/hy.yaml"]
+    volumes:
+      - ${HY09_ROOT:?}/bin/trade-api:/hy/trade-api:ro
+      - ${HY09_ROOT:?}/etc/trade-api.yaml:/etc/hy.yaml:ro
+    environment:
+      <<: *env
+      BAIYUN_TRADE_JWT_SECRET: ${HY09_JWT_SECRET:?}
+  im-ws:
+    entrypoint: ["/hy/im-ws", "-f", "/app/etc/im.yaml"]
+    environment:
+      BAIYUN_IM_TRADE_DSN: ${BAIYUN_USER_POSTGRES_DSN:?}
+    volumes:
+      - ${HY09_ROOT:?}/bin/im-ws:/hy/im-ws:ro
+      - ${HY09_RUNTIME:?}/im.yaml:/app/etc/im.yaml:ro
+  hy-site:
+    image: ${HY09_NGINX_IMAGE:-nginx:1.28-alpine}
+    restart: unless-stopped
+    ports: ["127.0.0.1:13010:8080"]
+    volumes:
+      - ${HY09_ROOT:?}/site:/usr/share/nginx/html:ro
+      - ${HY09_ROOT:?}/site.conf:/etc/nginx/conf.d/default.conf:ro
